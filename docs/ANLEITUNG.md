@@ -71,8 +71,9 @@ Das Projekt kommt als Datei `SpaceProject.zip` — aus Moodle oder direkt als
    python main_space.py
    ```
 
-   Es öffnet sich ein Fenster, in dem ein Raumschiff losfliegt. Schließen mit
-   `Esc` oder über das Fensterkreuz.
+   Es öffnet sich ein Fenster, in dem ein Raumschiff von selbst losfliegt —
+   hier ohne Bedienleiste, damit du sofort siehst, ob alles läuft. Schließen
+   mit `Esc` oder über das Fensterkreuz.
 
 > Deine Lösungen musst du nicht installieren — du schreibst sie einfach in den
 > Ordner `SpaceProject` und startest sie dort.
@@ -116,8 +117,8 @@ Alle Angaben ab hier beziehen sich auf den Projektordner `SpaceProject`:
 | `space\` | der Kursinhalt: PowerUps, Asteroiden, die vorgegebenen Welten |
 | `pyfoot\` | die Bibliothek dahinter — hier musst du nichts ändern |
 | `tools\` | Prüfwerkzeuge |
-| `main_space.py` | ein fertiges Beispiel zum Abgucken |
-| `main_editor.py` | dasselbe, aber mit Bedienleiste und Klassenanzeige |
+| `main_editor.py` | **damit startest du** — die Oberfläche mit Bedienleiste und Klassenbaum |
+| `main_space.py` | ein fertiges Beispiel, das von selbst losfliegt (ohne Bedienleiste) |
 
 Die ersten beiden Ordner gehören dir. Alles andere ist vorgegeben — dort musst
 du nichts ändern, und die Oberfläche lässt dich dort auch nichts löschen.
@@ -131,16 +132,18 @@ meist als PDF.
 
 ## 3. Programme starten
 
-Zum Starten gibt es zwei Wege:
+Gearbeitet wird immer in der **Oberfläche** mit Bedienleiste und Klassenbaum.
+Du startest sie mit `main_editor.py` — auf zwei Wegen:
 
-**Der Play-Knopf** oben rechts im Editor (das Dreieck). Er führt die Datei
-aus, die du gerade offen hast. Bequem, aber er benutzt die Python-Version, die
-VS Code ausgewählt hat — siehe Schritt 3 der Einrichtung.
+**Der Play-Knopf** oben rechts im Editor (das Dreieck), während
+`main_editor.py` offen ist. Er führt die Datei aus, die du gerade offen hast.
+Bequem, aber er benutzt die Python-Version, die VS Code ausgewählt hat — siehe
+Schritt 3 der Einrichtung.
 
 **Das Terminal:**
 
 ```bash
-python main_space.py
+python main_editor.py
 ```
 
 > **Läuft es im Terminal, aber der Play-Knopf meldet
@@ -151,37 +154,10 @@ python main_space.py
 Mit `F5` startest du dieselbe Datei im Debugger — dort kannst du Haltepunkte
 setzen und Schritt für Schritt zusehen.
 
-### Mit Bedienleiste starten
+### Die Bedienleiste
 
-Unter dem Fenster lässt sich eine Leiste einblenden, mit der du das Programm
-anhalten und Schritt für Schritt weiterlaufen lassen kannst.
-
-**Am einfachsten:** ein fertiges Beispiel mit der Startwelt der ersten
-Aufgaben. Es schaltet die Leiste selbst ein — auch über den Play-Knopf:
-
-```bash
-python main_editor.py
-```
-
-**Für dein eigenes Programm** genügt eine Zeile im Terminal:
-
-```bash
-$env:PYFOOT_UI = "1"
-```
-
-Danach zeigt jedes Programm die Leiste, solange **dieses** Terminal offen ist.
-Ein neues Fenster und der Play-Knopf kennen sie nicht wieder — das ist die
-häufigste Stolperfalle. Wieder abschalten:
-
-```bash
-$env:PYFOOT_UI = ""
-```
-
-Prüfen, ob sie gesetzt ist:
-
-```bash
-echo $env:PYFOOT_UI
-```
+Mit der Leiste unter dem Fenster hältst du das Programm an und lässt es
+Schritt für Schritt weiterlaufen.
 
 | Schaltfläche | Taste | Wirkung |
 | --- | --- | --- |
@@ -573,10 +549,26 @@ Implementierung Gegenstand einer Aufgabe ist — etwa `turn_right()` (Einstieg
 Methoden) sowie `is_asteroid_left()` und `is_asteroid_right()` (logische
 Verknüpfungen). Tests sichern ab, dass sie nicht versehentlich ergänzt werden.
 
+### Ausnahme: ohne Bedienleiste starten
+
+Manche Dateien startest du direkt statt über `main_editor.py` — etwa
+`main_space.py` beim Test nach der Einrichtung oder `error_spaceship.py` in
+`AB01c`. Sie bringen ihre eigene Welt mit und legen sofort los; Bedienleiste
+und Klassenbaum fehlen dann.
+
+Brauchst du die Leiste dort trotzdem, schalte sie im Terminal ein:
+
+```bash
+$env:PYFOOT_UI = "1"
+```
+
+Das gilt nur, solange **dieses** Terminal offen ist — ein neues Fenster und der
+Play-Knopf kennen es nicht. Abschalten mit `$env:PYFOOT_UI = ""`.
+
 ### Welten mit der Maus bauen
 
-Mit eingeschalteter Oberfläche (`$env:PYFOOT_UI = "1"`) lässt sich eine Welt
-umbauen, statt jedes Feld im Quelltext einzutragen.
+In der Oberfläche lässt sich eine Welt mit der Maus umbauen, statt jedes Feld
+im Quelltext einzutragen.
 
 | Bedienung | Taste | Wirkung |
 | --- | --- | --- |

@@ -17,9 +17,7 @@ __all__ = ["BooleanSpaceship"]
 class BooleanSpaceship(Spaceship):
     """Gibt eine Wahrheitstabelle auf der Konsole aus."""
 
-    # Eigene Attribute hier eintragen: `__slots__ = ("counter",)`, den Typ
-    # bei Bedarf darunter als `counter: int`.
-    __slots__ = ()
+    __slots__ = ()  # darum kümmern wir uns später
 
     def init(self) -> None:
         """Geht alle Belegungen von a und b durch."""
