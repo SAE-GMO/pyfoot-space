@@ -17,7 +17,7 @@ __pycache__/
 *.bak
 *.tmp
 
-# PyCharm legt diesen Ordner beim Oeffnen selbst an; er enthaelt Einstellungen
-# des einzelnen Rechners (gewaehltes Python). Geteilt werden nur die
-# Startkonfigurationen in .run/.
+# PyCharm legt diesen Ordner beim Oeffnen selbst an und schreibt ihn um
+# (gewaehltes Python). Geteilt werden die Startkonfigurationen in .run/; das
+# Schuelerpaket bekommt zusaetzlich die Vorlagen aus tools/pycharm/ als .idea/.
 .idea/

@@ -90,9 +90,11 @@ Menüs heißen je nach Spracheinstellung englisch oder deutsch.
 1. PyCharm öffnen, dann *File* (*Datei*), dann *Open…* (*Öffnen…*) und den
    **Ordner** `SpaceProject` auswählen. Fragt PyCharm, ob du dem Projekt
    vertraust: *Trust Project*.
-2. Erscheint oben im Editor ein gelber Hinweis, dass kein Python-Interpreter
-   eingestellt ist: darauf klicken und eine vorhandene Python-Version wählen,
-   3.11 oder neuer.
+2. Das Projekt ist auf *Python 3.13* eingestellt. Erscheint trotzdem oben im
+   Editor ein gelber Hinweis, dass kein Python-Interpreter eingestellt ist:
+   darauf klicken, *Select existing* (*Vorhandenen auswählen*) und das
+   installierte Python wählen, 3.11 oder neuer. **Keine neue Umgebung**
+   (*Generate new*) anlegen: Sie wäre leer, pygame fehlte darin.
 3. **Starten:** Oben rechts steht eine Auswahlliste mit *Editor* und
    *Raumschiff*. Eintrag wählen, dann auf das grüne Dreieck klicken. Eine andere
    Datei startest du per Rechtsklick auf die Datei, dann *Run*.

@@ -72,6 +72,11 @@ SHARED_FILES = {"ships/__init__.py", "levels/__init__.py"}
 #: Manifest entscheidet die Pruefsumme, und zwar ueberall.
 STUDENT_FOLDERS = ("ships/", "levels/")
 
+#: Einstellungen des Rechners: PyCharm schreibt `.idea/` beim Oeffnen um (z. B.
+#: das gewaehlte Python). Eine vorhandene, abweichende Datei wird deshalb nie
+#: ueberschrieben -- auch ohne Manifest nicht.
+MACHINE_FOLDERS = (".idea/",)
+
 #: Was nicht mit ins Backup wandert -- Zwischenstaende und alte Backups.
 SKIP_NAMES = {"__pycache__", ".mypy_cache", ".pytest_cache", ".venv", "backup", "dist"}
 
@@ -254,7 +259,7 @@ def plan(project: Path, files: dict[str, bytes], known: dict[str, str]) -> list[
             changes.append(Change(ziel, "aktualisiert"))
         elif ziel in SHARED_FILES:
             changes.append(Change(ziel, "zusammengefuehrt"))
-        elif ziel in known or ziel.startswith(STUDENT_FOLDERS):
+        elif ziel in known or ziel.startswith(STUDENT_FOLDERS + MACHINE_FOLDERS):
             changes.append(Change(ziel, "eigene"))
         else:
             changes.append(Change(ziel, "aktualisiert"))

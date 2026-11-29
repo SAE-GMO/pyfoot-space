@@ -57,6 +57,17 @@ TOOLS = [
     "mypy_student.ini",
 ]
 
+#: PyCharm: Vorlagen aus `tools/pycharm/`, im Paket unter `.idea/`. Sie nennen
+#: den Interpreter nur beim Namen ("Python 3.13", das fuer alle Nutzer
+#: installierte Python, keine eigene Umgebung) -- keinen Pfad. Kennt PyCharm
+#: diesen Namen schon, ist das Projekt beim Oeffnen sofort eingestellt; sonst
+#: fragt es einmal nach. Im Repository bleibt `.idea/` ignoriert, weil PyCharm
+#: die Datei beim Oeffnen umschreibt. Getestet mit PyCharm 2026.2 (29.11.2026).
+PYCHARM_FILES = {
+    ".idea/modules.xml": "tools/pycharm/modules.xml",
+    ".idea/pyfoot-space.iml": "tools/pycharm/pyfoot-space.iml",
+}
+
 #: Das Manifest des Pakets. Es wird beim Packen erzeugt, nicht kopiert, und
 #: sagt spaeter beim Auffrischen, welche Dateien unveraendert sind -- nur die
 #: darf `update_space.py` ueberschreiben.
@@ -121,6 +132,11 @@ def collect(root: Path = PROJECT_ROOT) -> list[tuple[Path, str]]:
         path = root / "tools" / name
         if path.is_file():
             chosen.append((path, f"tools/{name}"))
+
+    for ziel, quelle in PYCHARM_FILES.items():
+        path = root / quelle
+        if path.is_file():
+            chosen.append((path, ziel))
 
     return chosen
 

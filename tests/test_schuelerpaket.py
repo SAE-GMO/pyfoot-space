@@ -12,6 +12,7 @@ Testordner und sehen nach, was drin ist.
 from __future__ import annotations
 
 import ast
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -23,6 +24,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "tools"))
 
 from build_student_package import (  # noqa: E402
     FOLDERS,
+    PYCHARM_FILES,
     TOOLS,
     build_folder,
     build_zip,
@@ -97,7 +99,8 @@ def test_es_wird_nach_einer_erlaubnisliste_gepackt() -> None:
 
     for ziel in ziele:
         oben = ziel.split("/")[0]
-        assert oben in FOLDERS or oben == "tools" or "/" not in ziel, ziel
+        assert (oben in FOLDERS or oben == "tools" or "/" not in ziel
+                or ziel in PYCHARM_FILES), ziel
     for ziel in ziele:
         if ziel.startswith("tools/"):
             assert Path(ziel).name in TOOLS, ziel
@@ -288,6 +291,14 @@ def test_die_startkonfigurationen_fuer_pycharm_sind_dabei(package: Path) -> None
         assert (package / ".run" / f"{name}.run.xml").is_file(), name
 
 
-def test_pycharm_einstellungen_des_rechners_gehen_nicht_mit(package: Path) -> None:
-    """`.idea/` haelt das gewaehlte Python fest -- auf jedem Rechner ein anderes."""
-    assert not (package / ".idea").exists()
+def test_pycharm_bekommt_python_nur_beim_namen(package: Path) -> None:
+    """`.idea/` nennt den Interpreter nur beim Namen, nie mit Pfad -- der Pfad ist
+    auf jedem Rechner ein anderer. Sonst geht nichts aus `.idea/` mit."""
+    idea = package / ".idea"
+    assert sorted(p.name for p in idea.iterdir()) == ["modules.xml", "pyfoot-space.iml"]
+    modul = (idea / "pyfoot-space.iml").read_text(encoding="utf-8")
+    assert 'jdkName="Python 3.13"' in modul
+    # Laufwerk wie C:\ oder D:/ -- ein einzelner Buchstabe, nicht das "file:/" der URL.
+    assert not re.search(r"(?<![A-Za-z])[A-Za-z]:[\\/]", modul), "kein Laufwerkspfad"
+    assert "homePath" not in modul
+    assert "pyfoot-space.iml" in (idea / "modules.xml").read_text(encoding="utf-8")

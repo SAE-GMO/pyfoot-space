@@ -165,6 +165,16 @@ def test_ohne_manifest_wird_mitgeliefertes_erneuert(projekt: Path) -> None:
     assert changes == [Change("main_space.py", "aktualisiert")]
 
 
+def test_die_pycharm_einstellung_des_rechners_bleibt(projekt: Path) -> None:
+    """PyCharm schreibt `.idea/` beim Oeffnen um (gewaehltes Python) -- das
+    Auffrischen darf das nicht zuruecksetzen, auch ohne Manifest nicht."""
+    (projekt / ".idea").mkdir()
+    (projekt / ".idea" / "pyfoot-space.iml").write_text("vom Rechner\n", encoding="utf-8")
+    changes = plan(projekt, {".idea/pyfoot-space.iml": b"aus dem Paket\n"}, {})
+
+    assert changes == [Change(".idea/pyfoot-space.iml", "eigene")]
+
+
 def test_eine_fehlende_datei_kommt_dazu(projekt: Path) -> None:
     changes = plan(projekt, {"ships/delta_spaceship.py": b"neu\n"}, {})
 
