@@ -16,7 +16,7 @@ from pyfoot import Image, ScriptActor, redraws
 
 from .asteroid import Asteroid
 from .popup_message import show_alert
-from .power_up import PowerUp
+from .power_up import PowerUp, power_ups_changed
 
 __all__ = ["Spaceship", "SpaceshipError"]
 
@@ -122,6 +122,7 @@ class Spaceship(ScriptActor):
                 "aber dort liegt keines.",
             )
         self.world.remove_object(power_up)
+        power_ups_changed()
         self._power_ups += 1
 
     @redraws
