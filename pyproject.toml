@@ -47,3 +47,8 @@ warn_unused_ignores = false
 [[tool.mypy.overrides]]
 module = ["pygame.*"]
 ignore_missing_imports = true
+
+# Optional: Typprüfer ty (Astral). Maßgeblich bleibt mypy; ty findet die
+# Werkzeuge, die die Tests zur Laufzeit in den Suchpfad legen, nur so.
+[tool.ty.environment]
+extra-paths = ["tools"]
