@@ -61,6 +61,10 @@ from tool_language import tr  # noqa: E402
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 #: Das Manifest im Paket: Version und Pruefsumme je Datei.
+#: Name, Schluessel (`paket`, `dateien`) und Aufbau bleiben deutsch: Jedes
+#: bereits ausgelieferte `update_space.py` sucht genau diese Datei im neuen
+#: Paket und liest `dateien` aus dem Manifest des Projekts. Eine Umbenennung
+#: liesse aeltere Projekte alles als eigene Arbeit oder als neu behandeln.
 MANIFEST = "tools/paket.json"
 
 #: Dateien, bei denen Zeilenenden nichts bedeuten. Ein Editor, der aus `\n`
@@ -79,7 +83,7 @@ UNKNOWN = tr("unbekannt", "unknown")
 UNREADABLE = tr("unlesbar", "unreadable")
 
 #: Die Ordner, in denen die Schueler:innen arbeiten. Alles ausserhalb ist
-#: mitgeliefert -- `pyfoot/` traegt sogar ein "nicht bearbeiten" im Namen der
+#: mitgeliefert -- `pyfoot/` traegt sogar ein "do not edit" im Namen der
 #: beiliegenden Datei. Das zaehlt nur, solange kein Manifest vorliegt: Mit
 #: Manifest entscheidet die Pruefsumme, und zwar ueberall.
 STUDENT_FOLDERS = ("ships/", "levels/")
@@ -220,7 +224,7 @@ def find_package(folders: list[Path] | None = None) -> Path | None:
 # ----------------------------------------------------------------------
 
 #: Was mit einer Datei geschieht.
-KINDS = ("neu", "aktualisiert", "zusammengefuehrt", "eigene", "gleich", "entfallen")
+KINDS = ("new", "updated", "merged", "own", "same", "dropped")
 
 
 class Change(NamedTuple):
@@ -232,14 +236,14 @@ class Change(NamedTuple):
     def line(self) -> str:
         """Beschreibt den Fall in einem Satz."""
         texts = {
-            "neu": tr("kommt dazu", "is added"),
-            "aktualisiert": tr("wird aufgefrischt", "is updated"),
-            "zusammengefuehrt": tr("wird zusammengefuehrt (Eigenes bleibt)",
+            "new": tr("kommt dazu", "is added"),
+            "updated": tr("wird aufgefrischt", "is updated"),
+            "merged": tr("wird zusammengefuehrt (Eigenes bleibt)",
                                    "is merged (your own content stays)"),
-            "eigene": tr("bleibt -- du hast sie geaendert; neue Version als .neu daneben",
+            "own": tr("bleibt -- du hast sie geaendert; neue Version als .neu daneben",
                          "stays -- you changed it; new version next to it as .neu"),
-            "gleich": tr("ist schon aktuell", "is up to date"),
-            "entfallen": tr("gehoert nicht mehr zum Paket (bleibt liegen)",
+            "same": tr("ist schon aktuell", "is up to date"),
+            "dropped": tr("gehoert nicht mehr zum Paket (bleibt liegen)",
                             "is no longer part of the package (stays)"),
         }
         return f"{self.path}: {texts[self.kind]}"
@@ -267,21 +271,21 @@ def plan(project: Path, files: dict[str, bytes], known: dict[str, str]) -> list[
         local_path = project / target
         new = data_hash(data, Path(target).suffix)
         if not local_path.is_file():
-            changes.append(Change(target, "neu"))
+            changes.append(Change(target, "new"))
         elif file_hash(local_path) == new:
-            changes.append(Change(target, "gleich"))
+            changes.append(Change(target, "same"))
         elif known.get(target) == file_hash(local_path):
-            changes.append(Change(target, "aktualisiert"))
+            changes.append(Change(target, "updated"))
         elif target in SHARED_FILES or target == SETTINGS_FILE:
-            changes.append(Change(target, "zusammengefuehrt"))
+            changes.append(Change(target, "merged"))
         elif target in known or target.startswith(STUDENT_FOLDERS + MACHINE_FOLDERS):
-            changes.append(Change(target, "eigene"))
+            changes.append(Change(target, "own"))
         else:
-            changes.append(Change(target, "aktualisiert"))
+            changes.append(Change(target, "updated"))
 
     for target in sorted(set(known) - set(files)):
         if (project / target).is_file():
-            changes.append(Change(target, "entfallen"))
+            changes.append(Change(target, "dropped"))
     return changes
 
 
@@ -373,12 +377,12 @@ def apply(project: Path, files: dict[str, bytes], changes: list[Change]) -> list
     hints: list[str] = []
     for change in changes:
         target = project / change.path
-        if change.kind in ("neu", "aktualisiert"):
+        if change.kind in ("new", "updated"):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(files[change.path])
-        elif change.kind == "zusammengefuehrt":
+        elif change.kind == "merged":
             _merge_file(target, files[change.path], change.path, hints)
-        elif change.kind == "eigene":
+        elif change.kind == "own":
             beside = target.with_suffix(target.suffix + ".neu")
             beside.write_bytes(files[change.path])
             hints.append(tr(
@@ -387,7 +391,7 @@ def apply(project: Path, files: dict[str, bytes], changes: list[Change]) -> list
                 f"You changed {change.path} -- the new version is next to it as "
                 f"{beside.name}.",
             ))
-        elif change.kind == "entfallen":
+        elif change.kind == "dropped":
             hints.append(tr(
                 f"{change.path} gehoert nicht mehr zum Kurs. Sie bleibt liegen; "
                 "du kannst sie loeschen.",
@@ -584,7 +588,7 @@ def fetch_package(
     )
     run([sys.executable, str(space / "tools" / "get_pyfoot.py"), "--local"], space)
 
-    target = workdir / "paket"
+    target = workdir / "package"
     run(
         [sys.executable, str(space / "tools" / "build_student_package.py"),
          "--folder", "--out", str(target)],
@@ -667,7 +671,7 @@ def main(arguments: list[str]) -> int:
     print("=" * 60)
     _report(changes)
 
-    to_do = [c for c in changes if c.kind not in ("gleich", "entfallen")]
+    to_do = [c for c in changes if c.kind not in ("same", "dropped")]
     if not to_do:
         print(tr("\nAlles ist schon aktuell. Es gibt nichts zu tun.",
                  "\nEverything is up to date. Nothing to do."))
@@ -805,7 +809,7 @@ def _report(changes: list[Change]) -> None:
         affected = [c for c in changes if c.kind == kind]
         if not affected:
             continue
-        if kind == "gleich":
+        if kind == "same":
             print(tr(f"  {len(affected)} Datei(en) sind schon aktuell.",
                      f"  {len(affected)} file(s) are up to date."))
             continue

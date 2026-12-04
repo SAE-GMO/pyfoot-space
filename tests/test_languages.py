@@ -147,4 +147,4 @@ def test_changed_settings_are_merged_not_set_aside(tmp_path: Path) -> None:
 
     changes = plan(tmp_path, {"pyproject.toml": NEW.encode()}, known)
 
-    assert [change.kind for change in changes] == ["zusammengefuehrt"]
+    assert [change.kind for change in changes] == ["merged"]

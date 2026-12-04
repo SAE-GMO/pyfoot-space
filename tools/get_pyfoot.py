@@ -40,7 +40,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 #: Wohin die Bibliothek kommt.
 TARGET = PROJECT_ROOT / "pyfoot"
 
-MARKER_NAME = "KOPIE_NICHT_BEARBEITEN.md"
+MARKER_NAME = "COPY_DO_NOT_EDIT.md"
 
 #: Was beim Kopieren nicht mitgeht.
 _SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", ".mypy_cache", ".pytest_cache")
@@ -63,16 +63,19 @@ class PyFootMissing(RuntimeError):
 
 def marker_text(version: str, source: str, pin: PyFootPin) -> str:
     """Der Hinweis, der in der Kopie liegt."""
-    return f"""# Kopie -- hier bitte nichts aendern
+    return f"""# Kopie -- hier bitte nichts aendern / Copy -- please do not edit
 
 Dieser Ordner ist eine Kopie der Bibliothek **PyFoot**, Version {version}
 (Quelle: {source}). Er wird mitgeliefert, damit das Projekt ohne Installation
-laeuft.
+laeuft. **Aenderungen gehoeren in das Projekt PyFoot:** {pin.repository}
 
-**Aenderungen gehoeren in das Projekt PyFoot:** {pin.repository}
+This folder is a copy of the library **PyFoot**, version {version}
+(source: {source}). It is shipped so that the project runs without
+installation. **Changes belong in the project PyFoot:** {pin.repository}
 
 Eine andere Version holen: sie in `pyproject.toml` unter `[tool.sae-gmo.pyfoot]`
-eintragen, dann im Projektordner:
+eintragen, dann im Projektordner aufrufen. / To fetch another version, enter it
+in `pyproject.toml` under `[tool.sae-gmo.pyfoot]`, then run in the project folder:
 
     python tools\\get_pyfoot.py
 """

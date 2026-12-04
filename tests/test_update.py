@@ -137,7 +137,7 @@ def test_untouched_file_is_refreshed(project: Path) -> None:
 
     changes = plan(project, {"ships/normal_spaceship.py": b"neu\n"}, known)
 
-    assert changes == [Change("ships/normal_spaceship.py", "aktualisiert")]
+    assert changes == [Change("ships/normal_spaceship.py", "updated")]
 
 
 def test_self_edited_file_is_kept(project: Path) -> None:
@@ -146,14 +146,14 @@ def test_self_edited_file_is_kept(project: Path) -> None:
 
     changes = plan(project, {"ships/normal_spaceship.py": b"neu\n"}, known)
 
-    assert changes == [Change("ships/normal_spaceship.py", "eigene")]
+    assert changes == [Change("ships/normal_spaceship.py", "own")]
 
 
 def test_without_manifest_own_folder_stays_untouched(project: Path) -> None:
     """Beim ersten Auffrischen eines alten Projekts gibt es keine Pruefsummen."""
     changes = plan(project, {"ships/normal_spaceship.py": b"neu\n"}, {})
 
-    assert changes == [Change("ships/normal_spaceship.py", "eigene")]
+    assert changes == [Change("ships/normal_spaceship.py", "own")]
 
 
 def test_without_manifest_bundled_files_are_renewed(project: Path) -> None:
@@ -162,7 +162,7 @@ def test_without_manifest_bundled_files_are_renewed(project: Path) -> None:
     """
     changes = plan(project, {"main_space.py": b"neu\n"}, {})
 
-    assert changes == [Change("main_space.py", "aktualisiert")]
+    assert changes == [Change("main_space.py", "updated")]
 
 
 def test_computer_pycharm_setting_is_kept(project: Path) -> None:
@@ -172,19 +172,19 @@ def test_computer_pycharm_setting_is_kept(project: Path) -> None:
     (project / ".idea" / "pyfoot-space.iml").write_text("vom Rechner\n", encoding="utf-8")
     changes = plan(project, {".idea/pyfoot-space.iml": b"aus dem Paket\n"}, {})
 
-    assert changes == [Change(".idea/pyfoot-space.iml", "eigene")]
+    assert changes == [Change(".idea/pyfoot-space.iml", "own")]
 
 
 def test_missing_file_is_added(project: Path) -> None:
     changes = plan(project, {"ships/delta_spaceship.py": b"neu\n"}, {})
 
-    assert changes == [Change("ships/delta_spaceship.py", "neu")]
+    assert changes == [Change("ships/delta_spaceship.py", "new")]
 
 
 def test_identical_file_stays_untouched(project: Path) -> None:
     changes = plan(project, {"main_space.py": b"start\n"}, {})
 
-    assert changes == [Change("main_space.py", "gleich")]
+    assert changes == [Change("main_space.py", "same")]
 
 
 def test_dropped_file_is_only_reported(project: Path) -> None:
@@ -193,11 +193,11 @@ def test_dropped_file_is_only_reported(project: Path) -> None:
 
     changes = plan(project, {"ships/delta_spaceship.py": b"x\n"}, known)
 
-    assert Change("main_space.py", "entfallen") in changes
+    assert Change("main_space.py", "dropped") in changes
 
 
 def test_own_file_is_not_overwritten(project: Path) -> None:
-    changes = [Change("ships/normal_spaceship.py", "eigene")]
+    changes = [Change("ships/normal_spaceship.py", "own")]
 
     hints = apply(project, {"ships/normal_spaceship.py": b"neu\n"}, changes)
 
@@ -208,7 +208,7 @@ def test_own_file_is_not_overwritten(project: Path) -> None:
 
 def test_new_version_has_no_py_suffix(project: Path) -> None:
     """Sonst stuende sie im Klassenbaum und mypy pruefte sie mit."""
-    apply(project, {"ships/normal_spaceship.py": b"neu\n"}, [Change("ships/normal_spaceship.py", "eigene")])
+    apply(project, {"ships/normal_spaceship.py": b"neu\n"}, [Change("ships/normal_spaceship.py", "own")])
 
     assert not list((project / "ships").glob("*.neu.py"))
 
