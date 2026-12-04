@@ -27,7 +27,7 @@ class Level4dTunnel(StartWorld):
         super().__init__(10, 10)
 
     def prepare(self) -> None:
-        walls = {
+        walls: dict[int, tuple[int, ...]] = {
             4: (1, 2, 3, 4, 5, 6, 7),
             5: (1, 7),
             6: (1, 3, 4, 5, 7),

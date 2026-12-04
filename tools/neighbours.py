@@ -45,16 +45,16 @@ class PyFootPin(NamedTuple):
 
 
 def _section(name: str, config: Path = CONFIG) -> dict[str, Any]:
-    with config.open("rb") as datei:
-        daten = tomllib.load(datei)
-    abschnitt: dict[str, Any] = daten.get("tool", {}).get("sae-gmo", {}).get(name, {})
-    return abschnitt
+    with config.open("rb") as file:
+        data = tomllib.load(file)
+    section: dict[str, Any] = data.get("tool", {}).get("sae-gmo", {}).get(name, {})
+    return section
 
 
 def pyfoot_pin(config: Path = CONFIG) -> PyFootPin:
     """Die PyFoot-Version, die dieses Projekt mitliefert."""
-    abschnitt = _section("pyfoot", config)
-    return PyFootPin(str(abschnitt["version"]), str(abschnitt["repository"]))
+    section = _section("pyfoot", config)
+    return PyFootPin(str(section["version"]), str(section["repository"]))
 
 
 def neighbour(name: str, config: Path = CONFIG) -> Path:
@@ -64,16 +64,16 @@ def neighbour(name: str, config: Path = CONFIG) -> Path:
         NeighbourMissing: Wenn es nicht eingetragen ist oder der Ordner fehlt.
             Die Meldung nennt die Stelle, die anzupassen ist.
     """
-    eintraege = _section("neighbours", config)
-    if name not in eintraege:
+    entries = _section("neighbours", config)
+    if name not in entries:
         raise NeighbourMissing(
             f"Kein Nachbarprojekt '{name}' eingetragen. "
             f"Nachtragen in {config.name}, Abschnitt [tool.sae-gmo.neighbours]."
         )
-    ordner = (config.parent / str(eintraege[name])).resolve()
-    if not ordner.is_dir():
+    folder = (config.parent / str(entries[name])).resolve()
+    if not folder.is_dir():
         raise NeighbourMissing(
-            f"Das Nachbarprojekt '{name}' liegt nicht unter {ordner}. "
+            f"Das Nachbarprojekt '{name}' liegt nicht unter {folder}. "
             f"Den Pfad anpassen in {config.name}, Abschnitt [tool.sae-gmo.neighbours]."
         )
-    return ordner
+    return folder

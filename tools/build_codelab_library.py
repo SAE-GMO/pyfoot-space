@@ -64,13 +64,13 @@ ENV = {
 
 def release(root: Path = PROJECT_ROOT) -> str:
     """Der Versions-Tag dieses Stands: `v` und die Version aus `pyproject.toml`."""
-    with (root / "pyproject.toml").open("rb") as datei:
-        return f"v{tomllib.load(datei)['project']['version']}"
+    with (root / "pyproject.toml").open("rb") as file:
+        return f"v{tomllib.load(file)['project']['version']}"
 
 
 def manifest(version: str) -> str:
     """`codelab-bibliothek.yaml` -- von Hand geschrieben, ohne YAML-Paket."""
-    zeilen = [
+    lines = [
         "# Kursbibliothek fuer CodeLab, erzeugt von tools/build_codelab_library.py",
         "format: codelab-bibliothek",
         "version: 1",
@@ -78,9 +78,9 @@ def manifest(version: str) -> str:
         f"release: {version}",
         "language: python",
         "env:",
-        *(f'  {name}: "{wert}"' for name, wert in ENV.items()),
+        *(f'  {name}: "{value}"' for name, value in ENV.items()),
     ]
-    return "\n".join(zeilen) + "\n"
+    return "\n".join(lines) + "\n"
 
 
 def collect(root: Path = PROJECT_ROOT) -> list[tuple[Path, str]]:
@@ -124,10 +124,10 @@ def main(arguments: list[str]) -> int:
         print(f"PyFoot fehlt, die Bibliothek wurde nicht gebaut: {fehler}")
         return 1
 
-    ziel = build(PROJECT_ROOT / options.out / LIBRARY_NAME)
-    with zipfile.ZipFile(ziel) as archive:
-        anzahl = len(archive.namelist())
-    print(f"Kursbibliothek {release()} mit PyFoot {pyfoot_version}: {anzahl} Dateien -> {ziel}")
+    target = build(PROJECT_ROOT / options.out / LIBRARY_NAME)
+    with zipfile.ZipFile(target) as archive:
+        count = len(archive.namelist())
+    print(f"Kursbibliothek {release()} mit PyFoot {pyfoot_version}: {count} Dateien -> {target}")
     return 0
 
 

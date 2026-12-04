@@ -35,17 +35,17 @@ def start_background(
         Ein Bild in der Groesse der ganzen Welt.
     """
     pixel_width, pixel_height = width * cell_size, height * cell_size
-    background = Image.blank(pixel_width, pixel_height)
+    background: Image = Image.blank(pixel_width, pixel_height)
 
     # Den Sternenhimmel kacheln, wie es die Welt sonst selbst taete.
-    stars = Image.from_file("starfield.png")
+    stars: Image = Image.from_file("starfield.png")
     for x in range(0, pixel_width, stars.width):
         for y in range(0, pixel_height, stars.height):
             background.draw_image(stars, x, y)
 
     column, row = start
-    if 0 <= column < width and 0 <= row < height:
-        marker = Image.from_file("start_marker.png")
+    if (0 <= column < width) and (0 <= row < height):
+        marker: Image = Image.from_file("start_marker.png")
         if marker.width != cell_size:
             marker = marker.scaled(cell_size, cell_size)
         background.draw_image(marker, column * cell_size, row * cell_size)

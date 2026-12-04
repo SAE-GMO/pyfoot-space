@@ -41,8 +41,8 @@ def make_spaceship(size: int = ACTOR_SIZE) -> pygame.Surface:
     Nach rechts, weil das der Blickrichtung 0 Grad entspricht. PyFoot dreht
     das Bild beim Zeichnen passend zur aktuellen Blickrichtung.
     """
-    surface = _new_surface(size, size)
-    center = size / 2
+    surface: pygame.Surface = _new_surface(size, size)
+    center: float = size / 2
 
     hull: Rgba = (222, 230, 245, 255)
     shade: Rgba = (150, 165, 195, 255)
@@ -61,7 +61,7 @@ def make_spaceship(size: int = ACTOR_SIZE) -> pygame.Surface:
     )
 
     # Rumpf: eine nach rechts gerichtete Pfeilform
-    body = [
+    body: list[tuple[float, float]] = [
         (size * 0.94, center),
         (size * 0.34, center - size * 0.30),
         (size * 0.22, center - size * 0.10),
@@ -94,8 +94,8 @@ def make_spaceship(size: int = ACTOR_SIZE) -> pygame.Surface:
 
 def make_power_up(size: int = ACTOR_SIZE) -> pygame.Surface:
     """Zeichnet ein PowerUp als leuchtenden Kristall."""
-    surface = _new_surface(size, size)
-    center = size / 2
+    surface: pygame.Surface = _new_surface(size, size)
+    center: float = size / 2
 
     glow: Rgba = (90, 240, 200, 60)
     highlight: Rgba = (170, 255, 230, 255)
@@ -104,7 +104,7 @@ def make_power_up(size: int = ACTOR_SIZE) -> pygame.Surface:
 
     pygame.draw.circle(surface, glow, (int(center), int(center)), int(size * 0.44))
 
-    diamond = [
+    diamond: list[tuple[float, float]] = [
         (center, size * 0.12),
         (size * 0.84, center),
         (center, size * 0.88),
@@ -130,19 +130,19 @@ def make_power_up(size: int = ACTOR_SIZE) -> pygame.Surface:
 
 def make_asteroid(size: int = ACTOR_SIZE, seed: int = 7) -> pygame.Surface:
     """Zeichnet einen Asteroiden als unregelmaessiges Vieleck."""
-    surface = _new_surface(size, size)
-    center = size / 2
-    rng = random.Random(seed)
+    surface: pygame.Surface = _new_surface(size, size)
+    center: float = size / 2
+    rng: random.Random = random.Random(seed)
 
     rock: Rgba = (128, 122, 118, 255)
     light: Rgba = (163, 157, 152, 255)
     dark: Rgba = (84, 79, 76, 255)
 
-    corners = 11
+    corners: int = 11
     outline: list[tuple[float, float]] = []
     for i in range(corners):
-        angle = 2 * math.pi * i / corners
-        radius = size * rng.uniform(0.33, 0.46)
+        angle: float = 2 * math.pi * i / corners
+        radius: float = size * rng.uniform(0.33, 0.46)
         outline.append(
             (center + radius * math.cos(angle), center + radius * math.sin(angle))
         )
@@ -152,9 +152,9 @@ def make_asteroid(size: int = ACTOR_SIZE, seed: int = 7) -> pygame.Surface:
 
     # Ein paar Krater
     for _ in range(4):
-        crater_x = int(center + rng.uniform(-0.22, 0.22) * size)
-        crater_y = int(center + rng.uniform(-0.22, 0.22) * size)
-        crater_radius = int(rng.uniform(0.04, 0.08) * size)
+        crater_x: int = int(center + rng.uniform(-0.22, 0.22) * size)
+        crater_y: int = int(center + rng.uniform(-0.22, 0.22) * size)
+        crater_radius: int = int(rng.uniform(0.04, 0.08) * size)
         pygame.draw.circle(surface, dark, (crater_x, crater_y), crater_radius)
         pygame.draw.circle(
             surface, light, (crater_x - 1, crater_y - 1), crater_radius, width=1
@@ -172,19 +172,19 @@ def make_starfield(size: int = STARFIELD_SIZE, seed: int = 3) -> pygame.Surface:
     Feld zu Feld wiederholt. Sterne halten Abstand zum Rand, damit an den
     Kachelgrenzen keine halbierten Punkte entstehen.
     """
-    surface = pygame.Surface((size, size))
-    rng = random.Random(seed)
+    surface: pygame.Surface = pygame.Surface((size, size))
+    rng: random.Random = random.Random(seed)
 
     surface.fill((14, 16, 30))
 
-    margin = 3
-    count = max(8, (size * size) // 900)
+    margin: int = 3
+    count: int = max(8, (size * size) // 900)
     for _ in range(count):
-        x = rng.randint(margin, size - margin - 1)
-        y = rng.randint(margin, size - margin - 1)
-        brightness = rng.randint(110, 255)
-        radius = 1 if brightness < 215 else 2
-        color = (brightness, brightness, min(255, brightness + 20))
+        x: int = rng.randint(margin, size - margin - 1)
+        y: int = rng.randint(margin, size - margin - 1)
+        brightness: int = rng.randint(110, 255)
+        radius: int = 1 if brightness < 215 else 2
+        color: tuple[int, int, int] = (brightness, brightness, min(255, brightness + 20))
         pygame.draw.circle(surface, color, (x, y), radius)
 
     return surface
@@ -203,15 +203,15 @@ def make_start_marker(size: int = CELL_SIZE) -> pygame.Surface:
     Mitte, die Spitze bleibt sichtbar. Ausserhalb von Rahmen und Pfeil ist das
     Bild durchsichtig; darunter liegt der Sternenhimmel.
     """
-    surface = _new_surface(size, size)
+    surface: pygame.Surface = _new_surface(size, size)
     inset, line = 3, 3
-    frame = pygame.Rect(inset, inset, size - 2 * inset, size - 2 * inset)
+    frame: pygame.Rect = pygame.Rect(inset, inset, size - 2 * inset, size - 2 * inset)
     pygame.draw.rect(surface, START_COLOR, frame, width=line, border_radius=6)
 
-    middle = size // 2
-    tip = size - inset - line - 1
-    back = tip - size // 6
-    half = size // 8
+    middle: int = size // 2
+    tip: int = size - inset - line - 1
+    back: int = tip - size // 6
+    half: int = size // 8
     pygame.draw.polygon(
         surface, START_COLOR, [(tip, middle), (back, middle - half), (back, middle + half)]
     )
@@ -230,7 +230,7 @@ def generate_all(target_dir: Path | None = None) -> dict[str, Path]:
     if not pygame.get_init():
         pygame.init()
 
-    directory = target_dir if target_dir is not None else IMAGE_DIR
+    directory: Path = target_dir if target_dir is not None else IMAGE_DIR
     directory.mkdir(parents=True, exist_ok=True)
 
     images: dict[str, pygame.Surface] = {
@@ -243,7 +243,7 @@ def generate_all(target_dir: Path | None = None) -> dict[str, Path]:
 
     written: dict[str, Path] = {}
     for name, surface in images.items():
-        path = directory / name
+        path: Path = directory / name
         pygame.image.save(surface, str(path))
         written[name] = path
 

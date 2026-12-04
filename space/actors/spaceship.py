@@ -12,7 +12,7 @@ from __future__ import annotations
 from abc import abstractmethod
 from typing import NoReturn
 
-from pyfoot import Image, ScriptActor, redraws
+from pyfoot import Image, ScriptActor, World, redraws
 
 from .asteroid import Asteroid
 from .popup_message import show_alert
@@ -73,7 +73,7 @@ class Spaceship(ScriptActor):
         Raises:
             SpaceshipError: Wenn der Weg blockiert ist oder aus der Welt fuehrt.
         """
-        step = 1 if distance >= 0 else -1
+        step: int = 1 if distance >= 0 else -1
         for _ in range(abs(distance)):
             self._check_step(step)
             super().move(step)
@@ -81,9 +81,9 @@ class Spaceship(ScriptActor):
     def _check_step(self, step: int) -> None:
         """Prueft, ob das naechste Feld angeflogen werden darf."""
         dx, dy = self.direction_offset()
-        target_x = self.x + dx * step
-        target_y = self.y + dy * step
-        world = self.world
+        target_x: int = self.x + dx * step
+        target_y: int = self.y + dy * step
+        world: World = self.world
 
         if not world.contains(target_x, target_y):
             self._fail(
@@ -114,7 +114,7 @@ class Spaceship(ScriptActor):
         Raises:
             SpaceshipError: Wenn auf dem Feld kein PowerUp liegt.
         """
-        power_up = self.object_at_offset(0, 0, PowerUp)
+        power_up: PowerUp | None = self.object_at_offset(0, 0, PowerUp)
         if power_up is None:
             self._fail(
                 "Hier ist kein PowerUp!",
@@ -148,7 +148,7 @@ class Spaceship(ScriptActor):
     @redraws
     def say(self, text: object) -> None:
         """Zeigt einen Text ueber dem Raumschiff an und gibt ihn aus."""
-        row = self.y - 1
+        row: int = self.y - 1
         if row < 0:
             row = self.y + 1
         self.world.show_text(str(text), self.x, row)

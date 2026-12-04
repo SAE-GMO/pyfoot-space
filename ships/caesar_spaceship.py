@@ -4,7 +4,7 @@ Diese Datei gehoert dir. Zwei Methoden sind noch leer -- sie zu schreiben ist
 die Aufgabe (siehe `AB10`).
 
 Ein Text ist hier eine **Liste von Zeichen**: `list("HALLO")`. Zurueck geht es
-mit `"".join(zeichen)`.
+mit `"".join(characters)`.
 """
 
 from __future__ import annotations
@@ -23,12 +23,12 @@ class CaesarSpaceship(CryptographicSpaceship):
 
     def init(self) -> None:
         """Hier kannst du alle Anweisungen eintragen, die das Schiff ausfuehren soll."""
-        cryptic = list("SALVEASTERIX")
-        alphabet = self.upper_case_alphabet()
-        secret = 3
+        cryptic: list[str] = list("SALVEASTERIX")
+        alphabet: list[str] = self.upper_case_alphabet()
+        secret: int = 3
 
         self.print_text(cryptic)
-        result = self.apply_chiffre(cryptic, alphabet, secret)
+        result: list[str] = self.apply_chiffre(cryptic, alphabet, secret)
         self.print_text(result)
 
     def apply_chiffre(

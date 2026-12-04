@@ -96,8 +96,8 @@ class PackageReport(NamedTuple):
 
     def summary(self) -> str:
         """Fasst das Ergebnis in einem Satz zusammen."""
-        groesse = self.bytes / 1024
-        return f"{self.files} Datei(en), {groesse:.0f} KiB -> {self.target}"
+        size = self.bytes / 1024
+        return f"{self.files} Datei(en), {size:.0f} KiB -> {self.target}"
 
 
 def is_wanted(path: Path) -> bool:
@@ -133,10 +133,10 @@ def collect(root: Path = PROJECT_ROOT) -> list[tuple[Path, str]]:
         if path.is_file():
             chosen.append((path, f"tools/{name}"))
 
-    for ziel, quelle in PYCHARM_FILES.items():
-        path = root / quelle
+    for dest, source in PYCHARM_FILES.items():
+        path = root / source
         if path.is_file():
-            chosen.append((path, ziel))
+            chosen.append((path, dest))
 
     return chosen
 
@@ -160,8 +160,8 @@ def package_version(root: Path = PROJECT_ROOT) -> str:
     tun ist. Ohne lesbare Angabe gilt Tag und Uhrzeit des Packens.
     """
     try:
-        with (root / "pyproject.toml").open("rb") as datei:
-            return f"v{tomllib.load(datei)['project']['version']}"
+        with (root / "pyproject.toml").open("rb") as file:
+            return f"v{tomllib.load(file)['project']['version']}"
     except (OSError, KeyError, tomllib.TOMLDecodeError):
         return datetime.now().strftime("%Y-%m-%d %H:%M")
 
@@ -174,8 +174,8 @@ def manifest(chosen: list[tuple[Path, str]], version: str) -> str:
     ueberschreiben. Gerechnet wird mit derselben Funktion wie dort, damit
     beide Seiten dasselbe Ergebnis bekommen.
     """
-    inhalt = {relative: source.read_bytes() for source, relative in chosen}
-    return update_space.manifest_of(inhalt, version)
+    content = {relative: source.read_bytes() for source, relative in chosen}
+    return update_space.manifest_of(content, version)
 
 
 def build_folder(target: Path, root: Path = PROJECT_ROOT) -> PackageReport:
@@ -186,15 +186,15 @@ def build_folder(target: Path, root: Path = PROJECT_ROOT) -> PackageReport:
     total = 0
     chosen = collect(root)
     for source, relative in chosen:
-        ziel = target / relative
-        ziel.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, ziel)
-        total += ziel.stat().st_size
+        dest = target / relative
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, dest)
+        total += dest.stat().st_size
 
-    ziel = target / MANIFEST
-    ziel.parent.mkdir(parents=True, exist_ok=True)
+    dest = target / MANIFEST
+    dest.parent.mkdir(parents=True, exist_ok=True)
     # newline: wie im ZIP, damit Ordner und Archiv Byte fuer Byte gleich sind.
-    ziel.write_text(manifest(chosen, package_version(root)), encoding="utf-8", newline="\n")
+    dest.write_text(manifest(chosen, package_version(root)), encoding="utf-8", newline="\n")
 
     return PackageReport(target, len(chosen) + 1, total, missing_tools(root))
 
@@ -237,11 +237,11 @@ def main(arguments: list[str]) -> int:
         print(f"PyFoot fehlt, das Paket wurde nicht gebaut: {fehler}")
         return 1
 
-    ziel = PROJECT_ROOT / options.out
+    dest = PROJECT_ROOT / options.out
     if options.folder:
-        report = build_folder(ziel / PACKAGE_NAME)
+        report = build_folder(dest / PACKAGE_NAME)
     else:
-        report = build_zip(ziel / f"{PACKAGE_NAME}.zip")
+        report = build_zip(dest / f"{PACKAGE_NAME}.zip")
 
     print("Schuelerpaket gebaut")
     print("=" * 52)

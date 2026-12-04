@@ -134,16 +134,16 @@ def file_hash(path: Path) -> str:
 
 def manifest_of(files: dict[str, bytes], version: str) -> str:
     """Baut das Manifest eines Pakets als JSON-Text."""
-    inhalt = {
+    content = {
         "paket": "Space",
         "version": version,
         "dateien": {
-            ziel: data_hash(daten, Path(ziel).suffix)
-            for ziel, daten in sorted(files.items())
-            if ziel != MANIFEST
+            target: data_hash(data, Path(target).suffix)
+            for target, data in sorted(files.items())
+            if target != MANIFEST
         },
     }
-    return json.dumps(inhalt, indent=2, ensure_ascii=False) + "\n"
+    return json.dumps(content, indent=2, ensure_ascii=False) + "\n"
 
 
 # ----------------------------------------------------------------------
@@ -162,45 +162,45 @@ def package_files(source: Path) -> dict[str, bytes]:
         ValueError: Wenn die Quelle weder ZIP noch Ordner ist.
     """
     if source.is_dir():
-        gefunden = {
+        found = {
             p.relative_to(source).as_posix(): p.read_bytes()
             for p in sorted(source.rglob("*"))
-            if p.is_file() and not any(teil in SKIP_NAMES for teil in p.parts)
+            if p.is_file() and not any(part in SKIP_NAMES for part in p.parts)
         }
     elif source.is_file() and source.suffix.lower() == ".zip":
-        gefunden = {}
+        found = {}
         with zipfile.ZipFile(source) as archive:
-            for eintrag in archive.infolist():
-                if eintrag.is_dir():
+            for entry in archive.infolist():
+                if entry.is_dir():
                     continue
-                gefunden[eintrag.filename] = archive.read(eintrag)
-        gefunden = _without_top_folder(gefunden)
+                found[entry.filename] = archive.read(entry)
+        found = _without_top_folder(found)
     else:
         raise ValueError(f"Weder ZIP-Datei noch Ordner: {source}")
 
-    if not gefunden:
+    if not found:
         raise ValueError(f"Das Paket ist leer: {source}")
-    return gefunden
+    return found
 
 
 def _without_top_folder(files: dict[str, bytes]) -> dict[str, bytes]:
     """Schneidet einen gemeinsamen obersten Ordner ab."""
-    oben = {name.split("/")[0] for name in files if "/" in name}
-    if len(oben) != 1 or any("/" not in name for name in files):
+    top_names = {name.split("/")[0] for name in files if "/" in name}
+    if len(top_names) != 1 or any("/" not in name for name in files):
         return files
-    schnitt = len(oben.pop()) + 1
-    return {name[schnitt:]: daten for name, daten in files.items()}
+    cut = len(top_names.pop()) + 1
+    return {name[cut:]: data for name, data in files.items()}
 
 
 def find_package(folders: list[Path] | None = None) -> Path | None:
     """Sucht die neueste `Space*.zip` in den ueblichen Ordnern."""
-    gefunden: list[Path] = []
-    for ordner in folders if folders is not None else SEARCH_FOLDERS:
-        if ordner.is_dir():
-            gefunden.extend(ordner.glob("Space*.zip"))
-    if not gefunden:
+    found: list[Path] = []
+    for folder in folders if folders is not None else SEARCH_FOLDERS:
+        if folder.is_dir():
+            found.extend(folder.glob("Space*.zip"))
+    if not found:
         return None
-    return max(gefunden, key=lambda p: p.stat().st_mtime)
+    return max(found, key=lambda p: p.stat().st_mtime)
 
 
 # ----------------------------------------------------------------------
@@ -219,7 +219,7 @@ class Change(NamedTuple):
 
     def line(self) -> str:
         """Beschreibt den Fall in einem Satz."""
-        texte = {
+        texts = {
             "neu": "kommt dazu",
             "aktualisiert": "wird aufgefrischt",
             "zusammengefuehrt": "wird zusammengefuehrt (Eigenes bleibt)",
@@ -227,7 +227,7 @@ class Change(NamedTuple):
             "gleich": "ist schon aktuell",
             "entfallen": "gehoert nicht mehr zum Paket (bleibt liegen)",
         }
-        return f"{self.path}: {texte[self.kind]}"
+        return f"{self.path}: {texts[self.kind]}"
 
 
 def plan(project: Path, files: dict[str, bytes], known: dict[str, str]) -> list[Change]:
@@ -246,27 +246,27 @@ def plan(project: Path, files: dict[str, bytes], known: dict[str, str]) -> list[
         Je Datei ein `Change`, nach Pfad sortiert.
     """
     changes: list[Change] = []
-    for ziel, daten in sorted(files.items()):
-        if ziel == MANIFEST:
+    for target, data in sorted(files.items()):
+        if target == MANIFEST:
             continue
-        hier = project / ziel
-        neu = data_hash(daten, Path(ziel).suffix)
+        hier = project / target
+        new = data_hash(data, Path(target).suffix)
         if not hier.is_file():
-            changes.append(Change(ziel, "neu"))
-        elif file_hash(hier) == neu:
-            changes.append(Change(ziel, "gleich"))
-        elif known.get(ziel) == file_hash(hier):
-            changes.append(Change(ziel, "aktualisiert"))
-        elif ziel in SHARED_FILES:
-            changes.append(Change(ziel, "zusammengefuehrt"))
-        elif ziel in known or ziel.startswith(STUDENT_FOLDERS + MACHINE_FOLDERS):
-            changes.append(Change(ziel, "eigene"))
+            changes.append(Change(target, "neu"))
+        elif file_hash(hier) == new:
+            changes.append(Change(target, "gleich"))
+        elif known.get(target) == file_hash(hier):
+            changes.append(Change(target, "aktualisiert"))
+        elif target in SHARED_FILES:
+            changes.append(Change(target, "zusammengefuehrt"))
+        elif target in known or target.startswith(STUDENT_FOLDERS + MACHINE_FOLDERS):
+            changes.append(Change(target, "eigene"))
         else:
-            changes.append(Change(ziel, "aktualisiert"))
+            changes.append(Change(target, "aktualisiert"))
 
-    for ziel in sorted(set(known) - set(files)):
-        if (project / ziel).is_file():
-            changes.append(Change(ziel, "entfallen"))
+    for target in sorted(set(known) - set(files)):
+        if (project / target).is_file():
+            changes.append(Change(target, "entfallen"))
     return changes
 
 
@@ -289,41 +289,41 @@ def merge_init(new_text: str, own_text: str) -> str | None:
         Den neuen Text -- oder `None`, wenn die Datei nicht dem erwarteten
         Aufbau folgt. Dann bleibt sie unberuehrt.
     """
-    neu = _imports(new_text)
-    eigen = [paar for paar in _imports(own_text) if paar not in neu]
-    if not neu:
+    new = _imports(new_text)
+    own = [pair for pair in _imports(own_text) if pair not in new]
+    if not new:
         return None
-    if not eigen:
+    if not own:
         return new_text
 
     lines = new_text.splitlines(keepends=True)
-    umbruch = "\r\n" if new_text.count("\r\n") > new_text.count("\n") // 2 else "\n"
-    letzte = max(n for n, zeile in enumerate(lines) if _IMPORT.match(zeile))
-    lines[letzte + 1 : letzte + 1] = [
-        f"from .{modul} import {name}{umbruch}" for modul, name in eigen
+    newline = "\r\n" if new_text.count("\r\n") > new_text.count("\n") // 2 else "\n"
+    last = max(n for n, line in enumerate(lines) if _IMPORT.match(line))
+    lines[last + 1 : last + 1] = [
+        f"from .{module} import {name}{newline}" for module, name in own
     ]
 
-    ergaenzt = _extended_all(lines, [name for _, name in eigen], umbruch)
-    if ergaenzt is None:
+    extended = _extended_all(lines, [name for _, name in own], newline)
+    if extended is None:
         return None
-    return "".join(ergaenzt)
+    return "".join(extended)
 
 
 def _imports(text: str) -> list[tuple[str, str]]:
     """Liefert die Einfuhren einer Paketdatei in ihrer Reihenfolge."""
-    treffer = (_IMPORT.match(zeile) for zeile in text.splitlines())
-    return [(m.group(1), m.group(2)) for m in treffer if m is not None]
+    hit = (_IMPORT.match(line) for line in text.splitlines())
+    return [(m.group(1), m.group(2)) for m in hit if m is not None]
 
 
-def _extended_all(lines: list[str], names: list[str], umbruch: str) -> list[str] | None:
+def _extended_all(lines: list[str], names: list[str], newline: str) -> list[str] | None:
     """Haengt Namen an die `__all__`-Liste an."""
-    anfang = next((n for n, z in enumerate(lines) if z.startswith("__all__")), None)
-    if anfang is None:
+    begin = next((n for n, z in enumerate(lines) if z.startswith("__all__")), None)
+    if begin is None:
         return None
-    ende = next((n for n in range(anfang, len(lines)) if lines[n].rstrip() == "]"), None)
-    if ende is None:
+    end = next((n for n in range(begin, len(lines)) if lines[n].rstrip() == "]"), None)
+    if end is None:
         return None
-    lines[ende:ende] = [f'    "{name}",{umbruch}' for name in names]
+    lines[end:end] = [f'    "{name}",{newline}' for name in names]
     return lines
 
 
@@ -338,15 +338,15 @@ def backup(project: Path, when: str | None = None) -> Path:
     Returns:
         Der Pfad des Backups.
     """
-    stempel = when if when is not None else datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    ziel = project / "backup" / f"Space_{stempel}.zip"
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED) as archive:
-        for pfad in sorted(project.rglob("*")):
-            teile = pfad.relative_to(project).parts
-            if pfad.is_file() and not any(teil in SKIP_NAMES for teil in teile):
-                archive.write(pfad, "/".join(teile))
-    return ziel
+    stamp = when if when is not None else datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    target = project / "backup" / f"Space_{stamp}.zip"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(project.rglob("*")):
+            parts = path.relative_to(project).parts
+            if path.is_file() and not any(part in SKIP_NAMES for part in parts):
+                archive.write(path, "/".join(parts))
+    return target
 
 
 def apply(project: Path, files: dict[str, bytes], changes: list[Change]) -> list[str]:
@@ -355,45 +355,45 @@ def apply(project: Path, files: dict[str, bytes], changes: list[Change]) -> list
     Returns:
         Die Meldungen zu allem, was Aufmerksamkeit braucht.
     """
-    hinweise: list[str] = []
+    hints: list[str] = []
     for change in changes:
-        ziel = project / change.path
+        target = project / change.path
         if change.kind in ("neu", "aktualisiert"):
-            ziel.parent.mkdir(parents=True, exist_ok=True)
-            ziel.write_bytes(files[change.path])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(files[change.path])
         elif change.kind == "zusammengefuehrt":
-            _merge_file(ziel, files[change.path], change.path, hinweise)
+            _merge_file(target, files[change.path], change.path, hints)
         elif change.kind == "eigene":
-            daneben = ziel.with_suffix(ziel.suffix + ".neu")
-            daneben.write_bytes(files[change.path])
-            hinweise.append(
+            beside = target.with_suffix(target.suffix + ".neu")
+            beside.write_bytes(files[change.path])
+            hints.append(
                 f"{change.path} hast du geaendert -- die neue Version liegt als "
-                f"{daneben.name} daneben."
+                f"{beside.name} daneben."
             )
         elif change.kind == "entfallen":
-            hinweise.append(
+            hints.append(
                 f"{change.path} gehoert nicht mehr zum Kurs. Sie bleibt liegen; "
                 "du kannst sie loeschen."
             )
-    return hinweise
+    return hints
 
 
-def _merge_file(ziel: Path, daten: bytes, name: str, hinweise: list[str]) -> None:
+def _merge_file(target: Path, data: bytes, name: str, hints: list[str]) -> None:
     """Fuehrt eine Paketdatei zusammen -- oder legt die neue daneben.
 
     Gelesen und geschrieben wird als Bytes: Sonst machte Windows aus jedem
     Zeilenende zwei.
     """
-    zusammen = merge_init(daten.decode("utf-8"), ziel.read_bytes().decode("utf-8"))
-    if zusammen is None:
-        daneben = ziel.with_suffix(ziel.suffix + ".neu")
-        daneben.write_bytes(daten)
-        hinweise.append(
+    merged = merge_init(data.decode("utf-8"), target.read_bytes().decode("utf-8"))
+    if merged is None:
+        beside = target.with_suffix(target.suffix + ".neu")
+        beside.write_bytes(data)
+        hints.append(
             f"{name} liess sich nicht zusammenfuehren. Die neue Version liegt "
-            f"als {daneben.name} daneben."
+            f"als {beside.name} daneben."
         )
         return
-    ziel.write_bytes(zusammen.encode("utf-8"))
+    target.write_bytes(merged.encode("utf-8"))
 
 
 # ----------------------------------------------------------------------
@@ -418,12 +418,12 @@ def repository_of(project: Path) -> str:
         Die Adresse unter `[project.urls]`, sonst `REPOSITORY`.
     """
     try:
-        with (project / "pyproject.toml").open("rb") as datei:
-            daten = tomllib.load(datei)
+        with (project / "pyproject.toml").open("rb") as file:
+            data = tomllib.load(file)
     except (OSError, tomllib.TOMLDecodeError):
         return REPOSITORY
-    adresse = daten.get("project", {}).get("urls", {}).get("Repository")
-    return str(adresse) if adresse else REPOSITORY
+    address = data.get("project", {}).get("urls", {}).get("Repository")
+    return str(address) if address else REPOSITORY
 
 
 def newest_tag(ls_remote: str) -> str | None:
@@ -433,11 +433,11 @@ def newest_tag(ls_remote: str) -> str | None:
     `v0.10.0` ist also neuer als `v0.9.0`.
     """
     tags: list[tuple[tuple[int, int, int], str]] = []
-    for zeile in ls_remote.splitlines():
-        treffer = _TAG.search(zeile.strip())
-        if treffer:
-            nummer = (int(treffer[2]), int(treffer[3]), int(treffer[4]))
-            tags.append((nummer, treffer[1]))
+    for line in ls_remote.splitlines():
+        hit = _TAG.search(line.strip())
+        if hit:
+            number = (int(hit[2]), int(hit[3]), int(hit[4]))
+            tags.append((number, hit[1]))
     return max(tags)[1] if tags else None
 
 
@@ -447,20 +447,20 @@ def _run(command: list[str], cwd: Path | None) -> str:
     `git` fragt dabei nie nach einem Kennwort: Das Repository ist oeffentlich,
     und eine Rueckfrage liesse das Werkzeug sonst haengen.
     """
-    umgebung = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     try:
-        ergebnis = subprocess.run(
+        result = subprocess.run(
             command, cwd=cwd, capture_output=True, text=True,
-            env=umgebung, timeout=TIMEOUT,
+            env=env, timeout=TIMEOUT,
         )
     except FileNotFoundError as fehler:
         raise FetchFailed(f"{command[0]} wurde nicht gefunden.") from fehler
     except subprocess.TimeoutExpired as fehler:
         raise FetchFailed(f"Keine Antwort nach {TIMEOUT} Sekunden.") from fehler
-    if ergebnis.returncode != 0:
-        meldung = (ergebnis.stderr or ergebnis.stdout).strip().splitlines()
-        raise FetchFailed(meldung[-1] if meldung else f"{command[0]} schlug fehl.")
-    return ergebnis.stdout
+    if result.returncode != 0:
+        message = (result.stderr or result.stdout).strip().splitlines()
+        raise FetchFailed(message[-1] if message else f"{command[0]} schlug fehl.")
+    return result.stdout
 
 
 def _git(*arguments: str) -> list[str]:
@@ -515,15 +515,15 @@ def fetch_package(
     run(_git("clone", "--quiet", "--depth", "1", "--branch", tag, repository, str(space)), None)
 
     try:
-        with (space / "pyproject.toml").open("rb") as datei:
-            sae_gmo = tomllib.load(datei)["tool"]["sae-gmo"]
+        with (space / "pyproject.toml").open("rb") as file:
+            sae_gmo = tomllib.load(file)["tool"]["sae-gmo"]
         version = str(sae_gmo["pyfoot"]["version"])
         pyfoot_repository = str(sae_gmo["pyfoot"]["repository"])
-        nachbar = str(sae_gmo["neighbours"]["pyfoot"])
+        neighbour = str(sae_gmo["neighbours"]["pyfoot"])
     except (OSError, KeyError, tomllib.TOMLDecodeError) as fehler:
         raise FetchFailed(f"{tag}: pyproject.toml nennt keine PyFoot-Version.") from fehler
 
-    pyfoot = (space / nachbar).resolve()
+    pyfoot = (space / neighbour).resolve()
     run(
         _git("clone", "--quiet", "--depth", "1", "--branch", f"v{version}",
              pyfoot_repository, str(pyfoot)),
@@ -531,17 +531,17 @@ def fetch_package(
     )
     run([sys.executable, str(space / "tools" / "get_pyfoot.py"), "--local"], space)
 
-    ziel = workdir / "paket"
+    target = workdir / "paket"
     run(
         [sys.executable, str(space / "tools" / "build_student_package.py"),
-         "--folder", "--out", str(ziel)],
+         "--folder", "--out", str(target)],
         space,
     )
     # Der Ordner heisst seit November 2026 SpaceProject, vorher Space.
     for name in ("SpaceProject", "Space"):
-        paket = ziel / name
-        if paket.is_dir():
-            return paket
+        package = target / name
+        if package.is_dir():
+            return package
     raise FetchFailed(f"{tag}: Das Paket wurde nicht gebaut.")
 
 
@@ -552,15 +552,15 @@ def fetch_package(
 
 def _known_hashes(project: Path) -> tuple[dict[str, str], str]:
     """Liest das Manifest der Version, die gerade im Projekt liegt."""
-    pfad = project / MANIFEST
-    if not pfad.is_file():
+    path = project / MANIFEST
+    if not path.is_file():
         return {}, "unbekannt"
     try:
-        inhalt = json.loads(pfad.read_text(encoding="utf-8"))
+        content = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return {}, "unlesbar"
-    dateien = inhalt.get("dateien", {})
-    return dateien, str(inhalt.get("version", "unbekannt"))
+    files_entry = content.get("dateien", {})
+    return files_entry, str(content.get("version", "unbekannt"))
 
 
 def main(arguments: list[str]) -> int:
@@ -569,7 +569,7 @@ def main(arguments: list[str]) -> int:
         description="Frischt Space auf, ohne eigene Dateien zu ueberschreiben."
     )
     parser.add_argument(
-        "quelle", nargs="?",
+        "source", nargs="?",
         help="SpaceProject.zip oder ein Ordner; ohne Angabe die neueste Version von GitHub",
     )
     parser.add_argument(
@@ -580,39 +580,39 @@ def main(arguments: list[str]) -> int:
     )
     options = parser.parse_args(arguments)
 
-    bekannt, alte_version = _known_hashes(PROJECT_ROOT)
+    known, old_version = _known_hashes(PROJECT_ROOT)
 
-    if options.quelle:
-        quelle = Path(options.quelle)
-        if not quelle.exists():
-            print(f"Nicht gefunden: {quelle}", file=sys.stderr)
+    if options.source:
+        source = Path(options.source)
+        if not source.exists():
+            print(f"Nicht gefunden: {source}", file=sys.stderr)
             return 1
         try:
-            files = package_files(quelle)
+            files = package_files(source)
         except ValueError as error:
             print(str(error), file=sys.stderr)
             return 1
-        herkunft = str(quelle)
-        neue_version = _version_of(files)
+        origin = str(source)
+        new_version = _version_of(files)
     else:
-        geholt = _from_github(alte_version)
-        if isinstance(geholt, Path):
-            files = package_files(geholt)
-            herkunft, neue_version = str(geholt), _version_of(files)
-        elif isinstance(geholt, int):
-            return geholt
+        fetched = _from_github(old_version)
+        if isinstance(fetched, Path):
+            files = package_files(fetched)
+            origin, new_version = str(fetched), _version_of(files)
+        elif isinstance(fetched, int):
+            return fetched
         else:
-            herkunft, neue_version, files = geholt
+            origin, new_version, files = fetched
 
-    changes = plan(PROJECT_ROOT, files, bekannt)
+    changes = plan(PROJECT_ROOT, files, known)
 
-    print(f"Paket:   {herkunft}")
-    print(f"Version: {alte_version}  ->  {neue_version}")
+    print(f"Paket:   {origin}")
+    print(f"Version: {old_version}  ->  {new_version}")
     print("=" * 60)
     _report(changes)
 
-    zu_tun = [c for c in changes if c.kind not in ("gleich", "entfallen")]
-    if not zu_tun:
+    to_do = [c for c in changes if c.kind not in ("gleich", "entfallen")]
+    if not to_do:
         print("\nAlles ist schon aktuell. Es gibt nichts zu tun.")
         return 0
     if options.dry_run:
@@ -627,14 +627,14 @@ def main(arguments: list[str]) -> int:
     if not options.no_backup:
         print(f"\nBackup: {backup(PROJECT_ROOT)}")
 
-    hinweise = apply(PROJECT_ROOT, files, changes)
+    hints = apply(PROJECT_ROOT, files, changes)
     (PROJECT_ROOT / MANIFEST).write_text(
-        manifest_of(files, neue_version), encoding="utf-8"
+        manifest_of(files, new_version), encoding="utf-8"
     )
 
     print("\nFertig.")
-    for hinweis in hinweise:
-        print(f"  ! {hinweis}")
+    for hint in hints:
+        print(f"  ! {hint}")
     return 0
 
 
@@ -653,7 +653,7 @@ def _ask(question: str) -> bool:
         return False
 
 
-def _offer_local_package(repository: str, alte_version: str) -> Path | None:
+def _offer_local_package(repository: str, old_version: str) -> Path | None:
     """GitHub ging nicht: eine heruntergeladene ZIP anbieten, sonst den Weg zeigen.
 
     Gefunden wird die neueste `Space*.zip` in Downloads, auf dem Desktop oder
@@ -664,31 +664,31 @@ def _offer_local_package(repository: str, alte_version: str) -> Path | None:
     Returns:
         Die ZIP, die verwendet werden soll, oder `None`.
     """
-    zip_datei = find_package()
-    if zip_datei is not None:
+    zip_file = find_package()
+    if zip_file is not None:
         try:
-            version = _version_of(package_files(zip_datei))
+            version = _version_of(package_files(zip_file))
         except ValueError:
             version = "unlesbar"
-        gespeichert = datetime.fromtimestamp(zip_datei.stat().st_mtime)
-        print(f"\nGefunden: {zip_datei}")
-        print(f"          Version {version}, gespeichert am {gespeichert:%d.%m.%Y %H:%M}")
-        if version == alte_version:
+        saved_at = datetime.fromtimestamp(zip_file.stat().st_mtime)
+        print(f"\nGefunden: {zip_file}")
+        print(f"          Version {version}, gespeichert am {saved_at:%d.%m.%Y %H:%M}")
+        if version == old_version:
             print("          Das ist die Version, die du schon hast.")
         elif version != "unlesbar" and _ask("Diese Datei verwenden?"):
-            return zip_datei
+            return zip_file
 
-    ziel = Path.home() / "Downloads" / "SpaceProject.zip"
+    target = Path.home() / "Downloads" / "SpaceProject.zip"
     print("\nSo geht es von Hand:")
     print("  1. Diese Adresse im Browser oeffnen; die Datei SpaceProject.zip")
     print("     speichern (in Downloads) und NICHT entpacken:")
     print(f"     {download_url(repository)}")
     print("  2. Dann hier eingeben:")
-    print(f"     python tools\\update_space.py {zip_datei or ziel}")
+    print(f"     python tools\\update_space.py {zip_file or target}")
     return None
 
 
-def _from_github(alte_version: str) -> tuple[str, str, dict[str, bytes]] | Path | int:
+def _from_github(old_version: str) -> tuple[str, str, dict[str, bytes]] | Path | int:
     """Holt die neueste Version von GitHub.
 
     Returns:
@@ -701,19 +701,19 @@ def _from_github(alte_version: str) -> tuple[str, str, dict[str, bytes]] | Path 
     print(f"Frage {repository} nach der neuesten Version ...")
     try:
         tag = latest_tag(repository)
-        if tag == alte_version:
+        if tag == old_version:
             print(f"Du hast schon die neueste Version ({tag}). Es gibt nichts zu tun.")
             return 0
         print(f"Hole {tag} ...")
         with tempfile.TemporaryDirectory(
             prefix="space_update_", ignore_cleanup_errors=True
-        ) as zwischen:
-            files = package_files(fetch_package(repository, tag, Path(zwischen)))
+        ) as temp_dir:
+            files = package_files(fetch_package(repository, tag, Path(temp_dir)))
     except (FetchFailed, ValueError) as fehler:
         print(f"Die neue Version liess sich nicht von GitHub holen: {fehler}")
         print("Stattdessen geht es mit einer heruntergeladenen SpaceProject.zip.")
-        gewaehlt = _offer_local_package(repository, alte_version)
-        return gewaehlt if gewaehlt is not None else 1
+        chosen_package = _offer_local_package(repository, old_version)
+        return chosen_package if chosen_package is not None else 1
     return f"{repository} ({tag})", tag, files
 
 
@@ -730,13 +730,13 @@ def _version_of(files: dict[str, bytes]) -> str:
 def _report(changes: list[Change]) -> None:
     """Zeigt den Plan, nach Art gebuendelt."""
     for kind in KINDS:
-        betroffen = [c for c in changes if c.kind == kind]
-        if not betroffen:
+        affected = [c for c in changes if c.kind == kind]
+        if not affected:
             continue
         if kind == "gleich":
-            print(f"  {len(betroffen)} Datei(en) sind schon aktuell.")
+            print(f"  {len(affected)} Datei(en) sind schon aktuell.")
             continue
-        for change in betroffen:
+        for change in affected:
             print(f"  {change.line()}")
 
 

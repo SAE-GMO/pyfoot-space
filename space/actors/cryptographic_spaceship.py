@@ -6,7 +6,7 @@ Die Chiffre selbst schreiben die Schueler:innen in `ships/caesar_spaceship.py`.
 
 Ein Text ist hier eine **Liste von Zeichen**, keine Zeichenkette -- so wie in
 Kapitel 06. `list("HALLO")` macht aus einer Zeichenkette eine solche Liste,
-`"".join(zeichen)` fuehrt wieder zurueck.
+`"".join(characters)` fuehrt wieder zurueck.
 """
 
 from __future__ import annotations
@@ -43,10 +43,10 @@ class CryptographicSpaceship(Spaceship):
 
     def _alphabet_between(self, first: int, last: int) -> list[str]:
         """Baut ein Alphabet aus allen Zeichen zwischen zwei ASCII-Nummern."""
-        zeichen: list[str] = []
-        for nummer in range(first, last + 1):
-            zeichen.append(chr(nummer))
-        return zeichen
+        characters: list[str] = []
+        for code in range(first, last + 1):
+            characters.append(chr(code))
+        return characters
 
     def print_text(self, text: list[str]) -> None:
         """Gibt eine Zeichenliste als eine Zeile auf der Konsole aus."""

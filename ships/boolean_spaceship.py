@@ -21,11 +21,11 @@ class BooleanSpaceship(Spaceship):
 
     def init(self) -> None:
         """Geht alle Belegungen von a und b durch."""
-        a = False
+        a: bool = False
         for _ in range(2):
-            b = False
+            b: bool = False
             for _ in range(2):
-                result = not (a and (not b))
+                result: bool = not (a and (not b))
                 print(f"a = {str(a):<5}  b = {str(b):<5}  ->  {result}")
                 b = not b
             a = not a

@@ -29,7 +29,7 @@ class Level4LogicCorridor(StartWorld):
         super().__init__(15, 10)
 
     def prepare(self) -> None:
-        walls = {3: (1, 2, 4, 6, 7, 8, 9), 5: (1, 2, 4, 6, 7, 9)}
+        walls: dict[int, tuple[int, ...]] = {3: (1, 2, 4, 6, 7, 8, 9), 5: (1, 2, 4, 6, 7, 9)}
         for y, columns in walls.items():
             for x in columns:
                 self.add_object(Asteroid(), x, y)

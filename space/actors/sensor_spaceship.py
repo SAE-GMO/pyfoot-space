@@ -8,7 +8,7 @@ sind und man mit den Antworten auch etwas anfangen kann.
 
 from __future__ import annotations
 
-from pyfoot import EAST, NORTH, SOUTH, WEST
+from pyfoot import EAST, NORTH, SOUTH, WEST, World
 
 from .asteroid import Asteroid
 from .power_up import PowerUp
@@ -33,9 +33,9 @@ class SensorSpaceship(Spaceship):
         darauf.
         """
         dx, dy = self.direction_offset()
-        target_x = self.x + dx
-        target_y = self.y + dy
-        world = self.world
+        target_x: int = self.x + dx
+        target_y: int = self.y + dy
+        world: World = self.world
         if not world.contains(target_x, target_y):
             return False
         return not world.objects_at(target_x, target_y, Asteroid)

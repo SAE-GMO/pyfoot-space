@@ -34,23 +34,23 @@ def _count_at(world: World, x: int, y: int) -> int:
     einzeln -- sonst wuchse der Aufwand je Bild mit dem Quadrat der Anzahl.
     """
     global _counted
-    welt, zeitpunkt, anzahl = _counted
-    jetzt = time.perf_counter()
-    if welt is not world or jetzt - zeitpunkt > _COUNT_MAX_AGE:
-        anzahl = Counter((p.x, p.y) for p in world.objects(PowerUp))
-        _counted = (world, jetzt, anzahl)
-    return anzahl[(x, y)]
+    counted_world, counted_at, counts = _counted
+    now: float = time.perf_counter()
+    if (counted_world is not world) or (now - counted_at > _COUNT_MAX_AGE):
+        counts = Counter((p.x, p.y) for p in world.objects(PowerUp))
+        _counted = (world, now, counts)
+    return counts[(x, y)]
 
 
 def _badge(count: int, cell_size: int) -> Image:
     """Kleines Schild mit der Anzahl, fuer die rechte obere Ecke des Feldes."""
-    text = Image.from_text(str(count), max(12, cell_size // 4), Color(255, 255, 255))
+    text: Image = Image.from_text(str(count), max(12, cell_size // 4), Color(255, 255, 255))
     # `from_text` laesst 6 Bildpunkte Rand; das Schild schneidet ihn knapp ab.
     width, height = text.width - 6, text.height - 9
-    schild = Image.blank(width, height, Color(170, 255, 230))
-    schild.draw_image(Image.blank(width - 2, height - 2, Color(20, 30, 60)), 1, 1)
-    schild.draw_image(text, -3, -5)
-    return schild
+    badge: Image = Image.blank(width, height, Color(170, 255, 230))
+    badge.draw_image(Image.blank(width - 2, height - 2, Color(20, 30, 60)), 1, 1)
+    badge.draw_image(text, -3, -5)
+    return badge
 
 
 class PowerUp(Actor):
@@ -70,25 +70,25 @@ class PowerUp(Actor):
     @property
     def image(self) -> Image:
         """Das Bild des PowerUps -- mit der Anzahl, wenn mehrere auf dem Feld liegen."""
-        grundbild = self._image
+        base: Image = self._image
         if not self.has_world:
-            return grundbild
-        welt = self.world
-        anzahl = _count_at(welt, self.x, self.y)
-        if anzahl < MIN_COUNT_SHOWN:
-            return grundbild
-        feld = welt.cell_size
+            return base
+        world: World = self.world
+        count: int = _count_at(world, self.x, self.y)
+        if count < MIN_COUNT_SHOWN:
+            return base
+        cell: int = world.cell_size
         if self._shown is not None:
-            alt_bild, alt_anzahl, alt_feld, bild = self._shown
-            if alt_bild is grundbild and alt_anzahl == anzahl and alt_feld == feld:
-                return bild
-        bild = Image.blank(max(feld, grundbild.width), max(feld, grundbild.height))
-        bild.draw_image(grundbild, (bild.width - grundbild.width) // 2,
-                        (bild.height - grundbild.height) // 2)
-        schild = _badge(anzahl, feld)
-        bild.draw_image(schild, bild.width - schild.width - 1, 1)
-        self._shown = (grundbild, anzahl, feld, bild)
-        return bild
+            old_base, old_count, old_cell, picture = self._shown
+            if (old_base is base) and (old_count == count) and (old_cell == cell):
+                return picture
+        picture = Image.blank(max(cell, base.width), max(cell, base.height))
+        picture.draw_image(base, (picture.width - base.width) // 2,
+                           (picture.height - base.height) // 2)
+        badge: Image = _badge(count, cell)
+        picture.draw_image(badge, picture.width - badge.width - 1, 1)
+        self._shown = (base, count, cell, picture)
+        return picture
 
     @image.setter
     def image(self, value: Image) -> None:

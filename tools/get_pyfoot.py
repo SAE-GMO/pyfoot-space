@@ -83,8 +83,8 @@ def installed_version(target: Path = TARGET) -> str | None:
     init = target / "__init__.py"
     if not init.is_file():
         return None
-    gefunden = _VERSION.search(init.read_text(encoding="utf-8"))
-    return gefunden.group(1) if gefunden else None
+    found = _VERSION.search(init.read_text(encoding="utf-8"))
+    return found.group(1) if found else None
 
 
 def install_from_folder(
@@ -102,21 +102,21 @@ def install_from_folder(
     if version is None:
         raise PyFootMissing(f"In {source} liegt keine PyFoot-Bibliothek.")
 
-    neu = target.with_name(target.name + ".neu")
-    if neu.exists():
-        shutil.rmtree(neu)
-    shutil.copytree(source, neu, ignore=_SKIP)
+    new = target.with_name(target.name + ".neu")
+    if new.exists():
+        shutil.rmtree(new)
+    shutil.copytree(source, new, ignore=_SKIP)
     # Die MIT-Lizenz verlangt ihren Hinweis in jeder Kopie. Er liegt im
     # Repository neben dem Paketordner, nicht darin.
-    lizenz = source.parent / "LICENSE"
-    if lizenz.is_file():
-        shutil.copyfile(lizenz, neu / "LICENSE")
-    (neu / MARKER_NAME).write_text(
+    license_file = source.parent / "LICENSE"
+    if license_file.is_file():
+        shutil.copyfile(license_file, new / "LICENSE")
+    (new / MARKER_NAME).write_text(
         marker_text(version, description, pin or pyfoot_pin()), encoding="utf-8"
     )
     if target.exists():
         shutil.rmtree(target)
-    neu.rename(target)
+    new.rename(target)
     return version
 
 
@@ -128,19 +128,19 @@ def install_from_archive(
     GitHub legt alles in einen Ordner `pyfoot-<version>/`; darin liegt das
     Paket `pyfoot/`.
     """
-    with tempfile.TemporaryDirectory() as ordner:
-        with zipfile.ZipFile(archive) as zip_datei:
-            zip_datei.extractall(ordner)
-        pakete = sorted(Path(ordner).glob("*/pyfoot/__init__.py"))
-        if not pakete:
+    with tempfile.TemporaryDirectory() as folder:
+        with zipfile.ZipFile(archive) as zip_file:
+            zip_file.extractall(folder)
+        packages = sorted(Path(folder).glob("*/pyfoot/__init__.py"))
+        if not packages:
             raise PyFootMissing(f"Das Archiv {archive.name} enthaelt kein Paket pyfoot/.")
-        return install_from_folder(pakete[0].parent, description, target, pin)
+        return install_from_folder(packages[0].parent, description, target, pin)
 
 
-def _download(url: str, ziel: Path) -> None:
+def _download(url: str, target: Path) -> None:
     try:
-        with urllib.request.urlopen(url, timeout=60) as antwort:
-            ziel.write_bytes(antwort.read())
+        with urllib.request.urlopen(url, timeout=60) as answer:
+            target.write_bytes(answer.read())
     except urllib.error.HTTPError as fehler:
         raise PyFootMissing(
             f"{url} ist nicht abrufbar ({fehler.code}). Gibt es die Version schon?"
@@ -159,13 +159,13 @@ def fetch(local: bool = False, target: Path = TARGET) -> str:
     """
     pin = pyfoot_pin()
     if local:
-        quelle = neighbour("pyfoot") / "pyfoot"
-        return install_from_folder(quelle, "Nachbarprojekt pyfoot (lokal)", target, pin)
+        source = neighbour("pyfoot") / "pyfoot"
+        return install_from_folder(source, "Nachbarprojekt pyfoot (lokal)", target, pin)
 
-    with tempfile.TemporaryDirectory() as ordner:
-        archiv = Path(ordner) / "pyfoot.zip"
-        _download(pin.archive_url, archiv)
-        version = install_from_archive(archiv, pin.archive_url, target, pin)
+    with tempfile.TemporaryDirectory() as folder:
+        archive_path = Path(folder) / "pyfoot.zip"
+        _download(pin.archive_url, archive_path)
+        version = install_from_archive(archive_path, pin.archive_url, target, pin)
     if version != pin.version:
         raise PyFootMissing(
             f"Das Archiv enthaelt Version {version} statt {pin.version}."
@@ -179,9 +179,9 @@ def ensure(target: Path = TARGET) -> str:
     Returns:
         Die Version der Kopie.
     """
-    vorhanden = installed_version(target)
-    if vorhanden == pyfoot_pin().version:
-        return vorhanden
+    existing = installed_version(target)
+    if existing == pyfoot_pin().version:
+        return existing
     return fetch(target=target)
 
 

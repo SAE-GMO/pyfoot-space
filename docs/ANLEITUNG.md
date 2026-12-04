@@ -254,15 +254,15 @@ wieder da. Für eine neue Welt geht es genauso mit `StartWorld`; sie landet in
 
 **Lieber von Hand?** Eine Datei, die du selbst in VS Code anlegst, liest das
 Programm erst ein, wenn sie in der `__init__.py` ihres Ordners steht. Für eine
-Welt `levels\meine_welt.py` mit der Klasse `MeineWelt` sind das zwei Zeilen in
+Welt `levels\my_world.py` mit der Klasse `MyWorld` sind das zwei Zeilen in
 `levels\__init__.py`:
 
 ```python
-from .meine_welt import MeineWelt       # bei den anderen Imports
+from .my_world import MyWorld       # bei den anderen Imports
 
 __all__ = [
     ...
-    "MeineWelt",                        # in die Liste
+    "MyWorld",                      # in die Liste
 ]
 ```
 
@@ -270,11 +270,11 @@ Speichern, im Fenster `R` — dann steht die Welt im Klassenbaum. Fehlt der
 Eintrag, sagt dir die Bedienleiste nach `R`:
 
 ```
-Nicht eingebunden: levels/meine_welt.py -- Eintrag in __init__.py fehlt.
+Nicht eingebunden: levels/my_world.py -- Eintrag in __init__.py fehlt.
 ```
 
 Damit dein neues Raumschiff auch fliegt, musst du eines davon in die Welt
-setzen: **Rechtsklick** auf seinen Namen, dann `MeinSchiff() erzeugen` und
+setzen: **Rechtsklick** auf seinen Namen, dann `MyShip() erzeugen` und
 mit der Maus auf das Startfeld ziehen. In `Level0` steht bereits ein
 Raumschiff — das nimmst du per **Rechtsklick** darauf und *Entfernen*
 heraus; das Tastenkürzel dafür ist `Entf`.
@@ -701,7 +701,7 @@ Eingabetaste übernimmt die Vorgabe, `0.9` erzeugt stattdessen
 **Unterklasse anlegen** erzeugt eine Datei, die sofort läuft:
 
 ```python
-class MeinSchiff(Spaceship):
+class MyShip(Spaceship):
     """Beschreibung."""
 
     def init(self) -> None:

@@ -338,10 +338,10 @@ def offer_install(
         return False
     print("Nur auf dem eigenen Rechner -- an der Schule installiert der IT-Support.")
     try:
-        antwort = ask("Soll ich sie jetzt installieren? [j/n] ").strip().lower()
+        answer = ask("Soll ich sie jetzt installieren? [j/n] ").strip().lower()
     except EOFError:
         return False
-    if antwort not in ("j", "ja", "y", "yes"):
+    if answer not in ("j", "ja", "y", "yes"):
         return False
     print("")
     result = subprocess.run([sys.executable, *pip_arguments(packages)])
@@ -361,10 +361,10 @@ def offer_fetch_pyfoot(
     if sys.stdin is None or not sys.stdin.isatty():
         return False
     try:
-        antwort = ask("Soll ich PyFoot jetzt holen? [j/n] ").strip().lower()
+        answer = ask("Soll ich PyFoot jetzt holen? [j/n] ").strip().lower()
     except EOFError:
         return False
-    if antwort not in ("j", "ja", "y", "yes"):
+    if answer not in ("j", "ja", "y", "yes"):
         return False
     print("")
     result = subprocess.run([sys.executable, getter])
