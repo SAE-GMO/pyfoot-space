@@ -67,13 +67,13 @@ def neighbour(name: str, config: Path = CONFIG) -> Path:
     entries = _section("neighbours", config)
     if name not in entries:
         raise NeighbourMissing(
-            f"Kein Nachbarprojekt '{name}' eingetragen. "
-            f"Nachtragen in {config.name}, Abschnitt [tool.sae-gmo.neighbours]."
+            f"No neighbouring project '{name}' configured. "
+            f"Add it in {config.name}, section [tool.sae-gmo.neighbours]."
         )
     folder = (config.parent / str(entries[name])).resolve()
     if not folder.is_dir():
         raise NeighbourMissing(
-            f"Das Nachbarprojekt '{name}' liegt nicht unter {folder}. "
-            f"Den Pfad anpassen in {config.name}, Abschnitt [tool.sae-gmo.neighbours]."
+            f"The neighbouring project '{name}' is not at {folder}. "
+            f"Adjust the path in {config.name}, section [tool.sae-gmo.neighbours]."
         )
     return folder

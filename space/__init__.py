@@ -10,6 +10,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from pyfoot import add_image_folder, set_class_folders
+from pyfoot.texts import register
+
+# Die Texte des Basisprojekts (space/texts/de.toml, en.toml) anmelden. Die
+# Sprache stellt der Editor ueber seine Schaltflaeche "Sprache" ein.
+register(Path(__file__).resolve().parent / "texts")
 
 # Die Grafiken des Basisprojekts bekannt machen, damit sie ueber ihren
 # Dateinamen geladen werden koennen.

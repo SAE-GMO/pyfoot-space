@@ -54,6 +54,7 @@ TOOLS = [
     "setup_python.bat",
     "check_code.py",
     "update_space.py",
+    "tool_language.py",
     "mypy_student.ini",
 ]
 
@@ -97,7 +98,7 @@ class PackageReport(NamedTuple):
     def summary(self) -> str:
         """Fasst das Ergebnis in einem Satz zusammen."""
         size = self.bytes / 1024
-        return f"{self.files} Datei(en), {size:.0f} KiB -> {self.target}"
+        return f"{self.files} file(s), {size:.0f} KiB -> {self.target}"
 
 
 def is_wanted(path: Path) -> bool:
@@ -223,18 +224,18 @@ def build_zip(target: Path, root: Path = PROJECT_ROOT) -> PackageReport:
 def main(arguments: list[str]) -> int:
     """Baut das Paket und meldet, was hineingekommen ist."""
     parser = argparse.ArgumentParser(
-        description="Baut das Schuelerpaket ohne Tests und Lehrkraftwerkzeuge."
+        description="Builds the student package without tests and teacher tools."
     )
     parser.add_argument(
-        "--folder", action="store_true", help="als Ordner statt als ZIP anlegen"
+        "--folder", action="store_true", help="create a folder instead of a ZIP"
     )
-    parser.add_argument("--out", default="dist", help="Zielordner (Vorgabe: dist)")
+    parser.add_argument("--out", default="dist", help="target folder (default: dist)")
     options = parser.parse_args(arguments)
 
     try:
         version = get_pyfoot.ensure()
-    except (get_pyfoot.PyFootMissing, LookupError) as fehler:
-        print(f"PyFoot fehlt, das Paket wurde nicht gebaut: {fehler}")
+    except (get_pyfoot.PyFootMissing, LookupError) as error:
+        print(f"PyFoot is missing, the package was not built: {error}")
         return 1
 
     dest = PROJECT_ROOT / options.out
@@ -243,13 +244,13 @@ def main(arguments: list[str]) -> int:
     else:
         report = build_zip(dest / f"{PACKAGE_NAME}.zip")
 
-    print("Schuelerpaket gebaut")
+    print("Student package built")
     print("=" * 52)
     print(f"  {report.summary()}")
-    print(f"  mit PyFoot {version}")
+    print(f"  with PyFoot {version}")
     print("")
-    print("Bewusst nicht enthalten:")
-    print("  tests\\                  die Tests des Projekts")
+    print("Deliberately not included:")
+    print("  tests\\                  the project's tests")
     for name in report.skipped_tools:
         print(f"  tools\\{name}")
     return 0

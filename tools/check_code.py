@@ -20,6 +20,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+# Die Sprache der Ausgaben liest ein Modul im selben Ordner.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tool_language import tr  # noqa: E402
+
 #: Ordner des Projekts selbst. Sie werden mit der strengeren Einstellung aus
 #: pyproject.toml geprueft und hier ausgelassen.
 PROJECT_PACKAGES = {"pyfoot", "space", "tools", "tests", "_structure"}
@@ -89,19 +93,23 @@ def main(arguments: list[str]) -> int:
                 missing.append(name)
         if missing:
             for name in missing:
-                print(f"Datei nicht gefunden: {name}")
+                print(tr("Datei nicht gefunden: ", "File not found: ") + name)
             return 0
     else:
         files = solution_files(PROJECT_ROOT)
 
     if not files:
-        print("Keine Loesungsdateien gefunden.")
-        print("")
-        print("Lege deine Loesung als eigene Datei im Projektordner an,")
-        print("zum Beispiel als aufgabe01.py, und rufe die Pruefung erneut auf.")
+        print(tr(
+            "Keine Loesungsdateien gefunden.\n\n"
+            "Lege deine Loesung als eigene Datei im Projektordner an,\n"
+            "zum Beispiel als aufgabe01.py, und rufe die Pruefung erneut auf.",
+            "No solution files found.\n\n"
+            "Create your solution as a file of its own in the project folder,\n"
+            "for example task01.py, and run the check again.",
+        ))
         return 0
 
-    print("Geprueft werden:")
+    print(tr("Geprueft werden:", "Checking:"))
     for path in files:
         print(f"  {path.name}")
     print("")
@@ -109,7 +117,8 @@ def main(arguments: list[str]) -> int:
     try:
         code, output = run_mypy(files)
     except FileNotFoundError:
-        print("mypy ist nicht installiert. Wende dich an den IT-Support.")
+        print(tr("mypy ist nicht installiert. Wende dich an den IT-Support.",
+                 "mypy is not installed. Please contact IT support."))
         return 0
 
     if output:
@@ -117,11 +126,16 @@ def main(arguments: list[str]) -> int:
         print("")
 
     if code == 0:
-        print("Keine Typfehler gefunden.")
+        print(tr("Keine Typfehler gefunden.", "No type errors found."))
     else:
-        print("Hinweis: Diese Meldungen verhindern das Starten nicht.")
-        print("Dein Programm laesst sich trotzdem ausfuehren -- meistens")
-        print("steckt an den gemeldeten Stellen aber schon der Fehler.")
+        print(tr(
+            "Hinweis: Diese Meldungen verhindern das Starten nicht.\n"
+            "Dein Programm laesst sich trotzdem ausfuehren -- meistens\n"
+            "steckt an den gemeldeten Stellen aber schon der Fehler.",
+            "Note: These messages do not prevent starting.\n"
+            "Your program still runs -- but usually the error is\n"
+            "already at the reported places.",
+        ))
 
     return 0
 

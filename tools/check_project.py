@@ -62,14 +62,14 @@ def main(arguments: list[str]) -> int:
             mypy weiter, statt immer 0 zu liefern.
     """
     ci = "--ci" in arguments
-    print(f"Projektordner: {PROJECT_ROOT}")
+    print(f"Project folder: {PROJECT_ROOT}")
     print("")
 
     try:
         code, output = run_mypy()
     except FileNotFoundError:
-        print("mypy ist nicht installiert.")
-        print("Nachinstallieren mit: python -m pip install mypy")
+        print("mypy is not installed.")
+        print("Install it with: python -m pip install mypy")
         return 1 if ci else 0
 
     if output:
@@ -77,10 +77,10 @@ def main(arguments: list[str]) -> int:
 
     print("")
     if code == 0:
-        print("Typpruefung ohne Beanstandung.")
+        print("Type check passed.")
     else:
-        print("Die Typpruefung hat etwas gefunden (siehe oben).")
-        print("Sie ist nicht blockierend -- das Projekt laeuft trotzdem.")
+        print("The type check found something (see above).")
+        print("It is not blocking -- the project still runs.")
 
     return code if ci else 0
 

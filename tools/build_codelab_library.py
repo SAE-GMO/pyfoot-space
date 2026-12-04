@@ -114,20 +114,20 @@ def build(target: Path, root: Path = PROJECT_ROOT) -> Path:
 
 def main(arguments: list[str]) -> int:
     """Baut die Bibliothek und meldet, was hineingekommen ist."""
-    parser = argparse.ArgumentParser(description="Baut die Kursbibliothek fuer CodeLab.")
-    parser.add_argument("--out", default="dist", help="Zielordner (Vorgabe: dist)")
+    parser = argparse.ArgumentParser(description="Builds the course library for CodeLab.")
+    parser.add_argument("--out", default="dist", help="target folder (default: dist)")
     options = parser.parse_args(arguments)
 
     try:
         pyfoot_version = get_pyfoot.ensure()
-    except (get_pyfoot.PyFootMissing, LookupError) as fehler:
-        print(f"PyFoot fehlt, die Bibliothek wurde nicht gebaut: {fehler}")
+    except (get_pyfoot.PyFootMissing, LookupError) as error:
+        print(f"PyFoot is missing, the library was not built: {error}")
         return 1
 
     target = build(PROJECT_ROOT / options.out / LIBRARY_NAME)
     with zipfile.ZipFile(target) as archive:
         count = len(archive.namelist())
-    print(f"Kursbibliothek {release()} mit PyFoot {pyfoot_version}: {count} Dateien -> {target}")
+    print(f"Course library {release()} with PyFoot {pyfoot_version}: {count} files -> {target}")
     return 0
 
 

@@ -1,0 +1,18 @@
+# Texte in der Sprache Deutsch (de).
+# Platzhalter in {geschweiften Klammern} werden beim Anzeigen ausgefuellt;
+# eine weitere Sprache: diese Datei kopieren, umbenennen (z. B. fr.toml), uebersetzen.
+
+[language]
+name = "Deutsch"
+
+[space]
+asteroid = "{name} wollte von ({x}, {y}) nach ({to_x}, {to_y}) fliegen, aber dort liegt ein Asteroid."
+asteroid_alert = "Autsch, ein Asteroid!"
+bad_probability = "Die Wahrscheinlichkeit muss zwischen 0.0 und 1.0 liegen, war {value}."
+leaving_world = "{name} wollte von ({x}, {y}) nach ({to_x}, {to_y}) fliegen, aber dort endet die Welt."
+leaving_world_alert = "Hilfe, ich verlasse die Welt!"
+negative_power_ups = "Die Anzahl der PowerUps darf nicht negativ sein."
+no_power_up_here = "{name} wollte bei ({x}, {y}) ein PowerUp aufsammeln, aber dort liegt keines."
+no_power_up_here_alert = "Hier ist kein PowerUp!"
+no_power_ups_left = "{name} wollte bei ({x}, {y}) ein PowerUp ablegen, hat aber keines mehr."
+no_power_ups_left_alert = "Keine PowerUps mehr an Bord!"

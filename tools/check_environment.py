@@ -44,6 +44,10 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 # Kein Fenster oeffnen: Die Pruefung soll auch ohne Bildschirm laufen.
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 
+# Die Sprache der Ausgaben liest ein Modul im selben Ordner.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tool_language import tr  # noqa: E402
+
 MINIMUM_PYTHON = (3, 11)
 
 #: Die neueste Python-Version, fuer die es pygame als fertiges Paket gibt
@@ -56,20 +60,23 @@ NEWEST_PYTHON_FOR_PYGAME = (3, 13)
 #: Geprueft wird trotzdem, ob es sich einbinden laesst -- sonst fehlt oder
 #: klemmt die mitgelieferte Kopie.
 REQUIRED_PACKAGES = [
-    ("pyfoot", "pyfoot", "mitgelieferte Lernbibliothek (Ordner pyfoot)"),
-    ("pygame", "pygame", "Grafikausgabe -- muss installiert sein"),
-    ("mypy", "mypy", "Typpruefung auf der Konsole (tools\\check_code.py)"),
+    ("pyfoot", "pyfoot", tr("mitgelieferte Lernbibliothek (Ordner pyfoot)",
+                            "bundled learning library (folder pyfoot)")),
+    ("pygame", "pygame", tr("Grafikausgabe -- muss installiert sein",
+                            "graphics output -- must be installed")),
+    ("mypy", "mypy", tr("Typpruefung auf der Konsole (tools\\check_code.py)",
+                        "type checking on the console (tools\\check_code.py)")),
 ]
 
 #: Diese Pakete braucht nur die Lehrkraft.
 TEACHER_PACKAGES = [
-    ("pytest", "pytest", "automatisierte Tests"),
-    ("markdown", "markdown", "Arbeitsblaetter nach PDF umsetzen"),
-    ("xhtml2pdf", "xhtml2pdf", "Arbeitsblaetter nach PDF umsetzen"),
+    ("pytest", "pytest", tr("automatisierte Tests", "automated tests")),
+    ("markdown", "markdown", tr("Arbeitsblaetter nach PDF umsetzen", "convert worksheets to PDF")),
+    ("xhtml2pdf", "xhtml2pdf", tr("Arbeitsblaetter nach PDF umsetzen", "convert worksheets to PDF")),
 ]
 
 OK = "[ OK   ]"
-MISSING = "[FEHLT ]"
+MISSING = tr("[FEHLT ]", "[ MISS ]")
 WARN = "[ !    ]"
 
 
@@ -96,17 +103,26 @@ def check_python() -> bool:
 
     if version[:2] > NEWEST_PYTHON_FOR_PYGAME and not pygame_installed():
         newest = "{0}.{1}".format(*NEWEST_PYTHON_FOR_PYGAME)
-        line(WARN, "Python " + found, "zu neu fuer pygame, passend: " + needed + " bis " + newest)
-        print("         pygame gibt es bisher nur bis Python " + newest + ". Installiere")
-        print("         zusaetzlich Python " + newest + " (die neue Version darf bleiben),")
-        print("         am einfachsten mit:  tools\\setup_python.bat")
+        line(WARN, "Python " + found, tr(
+            "zu neu fuer pygame, passend: " + needed + " bis " + newest,
+            "too new for pygame, suitable: " + needed + " to " + newest,
+        ))
+        print(tr(
+            "         pygame gibt es bisher nur bis Python " + newest + ". Installiere\n"
+            "         zusaetzlich Python " + newest + " (die neue Version darf bleiben),\n"
+            "         am einfachsten mit:  tools\\setup_python.bat",
+            "         pygame is only available up to Python " + newest + " so far. Also\n"
+            "         install Python " + newest + " (the new version may stay),\n"
+            "         easiest with:  tools\\setup_python.bat",
+        ))
         return True
 
     if version[:2] >= MINIMUM_PYTHON:
-        line(OK, "Python " + found, "benoetigt: " + needed + " oder neuer")
+        line(OK, "Python " + found, tr("benoetigt: ", "required: ") + needed + tr(" oder neuer", " or newer"))
         return True
 
-    line(MISSING, "Python " + found, "zu alt, benoetigt: " + needed + " oder neuer")
+    line(MISSING, "Python " + found,
+         tr("zu alt, benoetigt: ", "too old, required: ") + needed + tr(" oder neuer", " or newer"))
     return False
 
 
@@ -154,10 +170,10 @@ def check_pip() -> bool:
     try:
         import pip  # noqa: F401
     except ImportError:
-        line(MISSING, "pip", "Paketverwaltung fehlt")
+        line(MISSING, "pip", tr("Paketverwaltung fehlt", "package manager missing"))
         return False
 
-    line(OK, "pip", "Paketverwaltung vorhanden")
+    line(OK, "pip", tr("Paketverwaltung vorhanden", "package manager present"))
     return True
 
 
@@ -190,21 +206,27 @@ def check_project_folder() -> bool:
     expected = ["space", "tools"]
     missing = [name for name in expected if not os.path.isdir(os.path.join(current, name))]
 
+    label = tr("Projektordner", "project folder")
     if not missing:
-        line(OK, "Projektordner", current)
+        line(OK, label, current)
         return True
 
     # Rechtsklick auf `tools` -> "In integriertem Terminal oeffnen" landet hier.
     # Fuer diese Pruefung genuegt das; die Programme starten aber eine Ebene hoeher.
     tools = os.path.join(PROJECT_ROOT, "tools")
     if os.path.normcase(os.path.abspath(current)) == os.path.normcase(tools):
-        line(OK, "Projektordner", PROJECT_ROOT)
-        print("         Das Terminal steht im Ordner tools. Vor 'python main_editor.py'")
-        print("         eine Ebene hoeher wechseln:  cd ..")
+        line(OK, label, PROJECT_ROOT)
+        print(tr(
+            "         Das Terminal steht im Ordner tools. Vor 'python main_editor.py'\n"
+            "         eine Ebene hoeher wechseln:  cd ..",
+            "         The terminal is in the folder tools. Before 'python main_editor.py'\n"
+            "         go one level up:  cd ..",
+        ))
         return True
 
-    line(WARN, "Projektordner", "fehlende Unterordner: " + ", ".join(missing))
-    print("         Das Terminal steht vermutlich im falschen Ordner.")
+    line(WARN, label, tr("fehlende Unterordner: ", "missing subfolders: ") + ", ".join(missing))
+    print(tr("         Das Terminal steht vermutlich im falschen Ordner.",
+             "         The terminal is probably in the wrong folder."))
     return False
 
 
@@ -213,8 +235,8 @@ def check_project_folder() -> bool:
 #: im Editor sehen. Ohne Pylance bleiben Typfehler unbemerkt -- deshalb wird es
 #: hier eigens geprueft und nicht als selbstverstaendlich vorausgesetzt.
 VSCODE_EXTENSIONS = [
-    ("ms-python.python", "Python-Unterstuetzung"),
-    ("ms-python.vscode-pylance", "Typwarnungen im Editor"),
+    ("ms-python.python", tr("Python-Unterstuetzung", "Python support")),
+    ("ms-python.vscode-pylance", tr("Typwarnungen im Editor", "type warnings in the editor")),
 ]
 
 
@@ -222,7 +244,7 @@ def check_vscode() -> bool:
     """Prueft, ob VS Code samt der benoetigten Erweiterungen eingerichtet ist."""
     executable = shutil.which("code")
     if executable is None:
-        line(WARN, "VS Code", "nicht im Suchpfad gefunden")
+        line(WARN, "VS Code", tr("nicht im Suchpfad gefunden", "not found on the search path"))
         return False
 
     line(OK, "VS Code", executable)
@@ -236,7 +258,7 @@ def check_vscode() -> bool:
             shell=True,
         )
     except Exception:
-        line(WARN, "Erweiterungen", "liessen sich nicht pruefen")
+        line(WARN, tr("Erweiterungen", "extensions"), tr("liessen sich nicht pruefen", "could not be checked"))
         return False
 
     installed = result.stdout.lower()
@@ -298,7 +320,7 @@ def check_editor() -> bool:
     Erweiterungen (`check_vscode`).
     """
     if running_in_pycharm():
-        line(OK, "PyCharm", "dieses Skript laeuft darin")
+        line(OK, "PyCharm", tr("dieses Skript laeuft darin", "this script runs in it"))
         return True
     if shutil.which("code") is not None:
         return check_vscode()
@@ -306,7 +328,7 @@ def check_editor() -> bool:
     if pycharm is not None:
         line(OK, "PyCharm", pycharm)
         return True
-    line(WARN, "Editor", "weder VS Code noch PyCharm gefunden")
+    line(WARN, "Editor", tr("weder VS Code noch PyCharm gefunden", "neither VS Code nor PyCharm found"))
     return False
 
 
@@ -336,9 +358,11 @@ def offer_install(
     """
     if sys.stdin is None or not sys.stdin.isatty():
         return False
-    print("Nur auf dem eigenen Rechner -- an der Schule installiert der IT-Support.")
+    print(tr("Nur auf dem eigenen Rechner -- an der Schule installiert der IT-Support.",
+             "Only on your own computer -- at school, IT support installs packages."))
     try:
-        answer = ask("Soll ich sie jetzt installieren? [j/n] ").strip().lower()
+        answer = ask(tr("Soll ich sie jetzt installieren? [j/n] ",
+                        "Shall I install them now? [y/n] ")).strip().lower()
     except EOFError:
         return False
     if answer not in ("j", "ja", "y", "yes"):
@@ -361,7 +385,8 @@ def offer_fetch_pyfoot(
     if sys.stdin is None or not sys.stdin.isatty():
         return False
     try:
-        answer = ask("Soll ich PyFoot jetzt holen? [j/n] ").strip().lower()
+        answer = ask(tr("Soll ich PyFoot jetzt holen? [j/n] ",
+                        "Shall I fetch PyFoot now? [y/n] ")).strip().lower()
     except EOFError:
         return False
     if answer not in ("j", "ja", "y", "yes"):
@@ -373,35 +398,39 @@ def offer_fetch_pyfoot(
 
 def main() -> int:
     """Fuehrt alle Pruefungen aus und meldet, was noch zu tun ist."""
-    print("PyFoot -- Pruefung der Arbeitsumgebung")
+    print(tr("PyFoot -- Pruefung der Arbeitsumgebung", "PyFoot -- checking the working environment"))
     print("=" * 52)
 
-    heading("Grundlagen")
+    heading(tr("Grundlagen", "Basics"))
     python_ok = check_python()
-    line(OK, "verwendet wird", sys.executable)
+    line(OK, tr("verwendet wird", "in use"), sys.executable)
     pip_ok = check_pip()
     check_project_folder()
 
     others = other_python_installations()
     if others:
-        line(WARN, "weitere Python-Installationen", str(len(others)))
+        line(WARN, tr("weitere Python-Installationen", "other Python installations"), str(len(others)))
         for path in others:
             print(f"         {path}")
-        print("         Achte darauf, dass VS Code dieselbe auswaehlt wie oben.")
+        print(tr("         Achte darauf, dass VS Code dieselbe auswaehlt wie oben.",
+                 "         Make sure VS Code selects the same one as above."))
 
     if in_virtual_environment():
-        line(OK, "virtuelle Umgebung", sys.prefix)
+        line(OK, tr("virtuelle Umgebung", "virtual environment"), sys.prefix)
     else:
-        writable = "schreibbar" if site_packages_writable() else "nicht schreibbar"
-        line(OK, "Paketablage", writable)
+        if site_packages_writable():
+            writable = tr("schreibbar", "writable")
+        else:
+            writable = tr("nicht schreibbar", "not writable")
+        line(OK, tr("Paketablage", "package folder"), writable)
 
-    heading("Pflichtpakete (Lehrkraft und Schueler:innen)")
+    heading(tr("Pflichtpakete (Lehrkraft und Schueler:innen)", "Required packages (teacher and students)"))
     missing_required = []
     for package, module, purpose in REQUIRED_PACKAGES:
         if not check_package(module, purpose):
             missing_required.append(package)
 
-    heading("Zusatzpakete (nur Lehrkraft)")
+    heading(tr("Zusatzpakete (nur Lehrkraft)", "Additional packages (teacher only)"))
     missing_teacher = []
     for package, module, purpose in TEACHER_PACKAGES:
         if not check_package(module, purpose):
@@ -410,73 +439,96 @@ def main() -> int:
     heading("Editor")
     editor_ok = check_editor()
 
-    heading("Ergebnis")
+    heading(tr("Ergebnis", "Result"))
 
     if not editor_ok:
-        print("Hinweis: Gearbeitet wird mit PyCharm oder mit VS Code. In VS Code")
-        print("zeigt der Editor ohne die Erweiterung ms-python.vscode-pylance")
-        print("keine Typwarnungen an. Siehe docs\\SUPPORT_VSCODE.md")
-        print("(Installationsanleitung fuer den IT-Support), Abschnitt 3.")
+        print(tr(
+            "Hinweis: Gearbeitet wird mit PyCharm oder mit VS Code. In VS Code\n"
+            "zeigt der Editor ohne die Erweiterung ms-python.vscode-pylance\n"
+            "keine Typwarnungen an. Siehe docs\\SUPPORT_VSCODE.md\n"
+            "(Installationsanleitung fuer den IT-Support), Abschnitt 3.",
+            "Note: The course uses PyCharm or VS Code. Without the extension\n"
+            "ms-python.vscode-pylance, VS Code shows no type warnings.\n"
+            "See docs\\SUPPORT_VSCODE.md (installation guide for IT support),\n"
+            "section 3.",
+        ))
         print("")
 
     if not python_ok:
-        print("Python muss zuerst aktualisiert werden. Siehe")
-        print("docs\\SUPPORT_PYTHON.md, Abschnitt 3.")
+        print(tr("Python muss zuerst aktualisiert werden. Siehe\ndocs\\SUPPORT_PYTHON.md, Abschnitt 3.",
+                 "Python must be updated first. See\ndocs\\SUPPORT_PYTHON.md, section 3."))
         return 1
 
     if not pip_ok:
-        print("pip fehlt. Nachinstallieren mit:")
+        print(tr("pip fehlt. Nachinstallieren mit:", "pip is missing. Install it with:"))
         print("")
         print("    python -m ensurepip --upgrade")
         return 1
 
     if not missing_required and not missing_teacher:
-        print("Alles vorhanden. Es ist nichts zu tun.")
+        print(tr("Alles vorhanden. Es ist nichts zu tun.", "Everything is there. Nothing to do."))
         return 0
 
     if "pyfoot" in missing_required:
-        print("Die Bibliothek PyFoot fehlt oder ist unvollstaendig.")
-        print("Sie gehoert als Ordner 'pyfoot' in diesen Projektordner.")
+        print(tr("Die Bibliothek PyFoot fehlt oder ist unvollstaendig.\n"
+                 "Sie gehoert als Ordner 'pyfoot' in diesen Projektordner.",
+                 "The library PyFoot is missing or incomplete.\n"
+                 "It belongs in this project folder as the folder 'pyfoot'."))
         getter = os.path.join(PROJECT_ROOT, "tools", "get_pyfoot.py")
         if os.path.isfile(getter):
             # Aus dem Git-Repository: Dort liegt PyFoot nicht bei, sondern
             # wird in der festgelegten Version geholt.
-            print("Holen laesst sie sich mit:")
+            print(tr("Holen laesst sie sich mit:", "Fetch it with:"))
             print(r"    python tools\get_pyfoot.py")
             print("")
             if offer_fetch_pyfoot(getter):
                 print("")
-                print("Geholt. Die Pruefung laeuft noch einmal:")
+                print(tr("Geholt. Die Pruefung laeuft noch einmal:", "Fetched. Running the check again:"))
                 return subprocess.call([sys.executable, os.path.abspath(__file__)])
         else:
             # Im Schuelerpaket ist sie immer dabei; fehlt sie, ist das Paket
             # unvollstaendig entpackt.
-            print("Das Paket ist vermutlich unvollstaendig entpackt. Bitte die")
-            print("ZIP-Datei noch einmal vollstaendig entpacken.")
+            print(tr("Das Paket ist vermutlich unvollstaendig entpackt. Bitte die\n"
+                     "ZIP-Datei noch einmal vollstaendig entpacken.",
+                     "The package was probably not unpacked completely. Please\n"
+                     "unpack the ZIP file again completely."))
         print("")
         missing_required = [p for p in missing_required if p != "pyfoot"]
         if not missing_required:
             return 1
 
     if missing_required and in_virtual_environment():
-        print("Du arbeitest in einer virtuellen Umgebung:")
+        print(tr("Du arbeitest in einer virtuellen Umgebung:", "You are working in a virtual environment:"))
         print(f"    {sys.prefix}")
-        print("Dort fehlen Pakete, die es ausserhalb vielleicht schon gibt.")
-        print("Entweder hier nachinstallieren (siehe unten) -- oder in VS Code")
-        print("eine andere Python-Version waehlen:")
-        print("    Strg + Umschalt + P  ->  'Python: Interpreter auswaehlen'")
+        print(tr(
+            "Dort fehlen Pakete, die es ausserhalb vielleicht schon gibt.\n"
+            "Entweder hier nachinstallieren (siehe unten) -- oder in VS Code\n"
+            "eine andere Python-Version waehlen:\n"
+            "    Strg + Umschalt + P  ->  'Python: Interpreter auswaehlen'",
+            "Packages are missing there that may already exist outside it.\n"
+            "Either install them here (see below) -- or choose another\n"
+            "Python version in VS Code:\n"
+            "    Ctrl + Shift + P  ->  'Python: Select Interpreter'",
+        ))
         print("")
 
     if missing_required:
         if other_python_installations():
-            print("Achtung: Auf diesem Rechner gibt es mehrere Python-Versionen.")
-            print("Fehlt ein Paket nur im Editor, aber nicht in der Konsole, hat")
-            print("VS Code die falsche ausgewaehlt. Umstellen mit:")
-            print("    Strg + Umschalt + P  ->  'Python: Interpreter auswaehlen'")
-            print(f"    und diese hier waehlen: {sys.executable}")
+            print(tr(
+                "Achtung: Auf diesem Rechner gibt es mehrere Python-Versionen.\n"
+                "Fehlt ein Paket nur im Editor, aber nicht in der Konsole, hat\n"
+                "VS Code die falsche ausgewaehlt. Umstellen mit:\n"
+                "    Strg + Umschalt + P  ->  'Python: Interpreter auswaehlen'\n"
+                f"    und diese hier waehlen: {sys.executable}",
+                "Caution: There are several Python versions on this computer.\n"
+                "If a package is missing only in the editor but not on the console,\n"
+                "VS Code has selected the wrong one. Change it with:\n"
+                "    Ctrl + Shift + P  ->  'Python: Select Interpreter'\n"
+                f"    and choose this one: {sys.executable}",
+            ))
             print("")
 
-        print("Fehlende Pflichtpakete:")
+        print(tr("Fehlende Pflichtpakete:", "Missing required packages:"))
         print("")
         print("    " + pip_command(missing_required))
         print("")
@@ -485,16 +537,17 @@ def main() -> int:
             # (der Ordner fuer --user kann eben erst entstanden sein). Deshalb
             # prueft ein neuer Lauf.
             print("")
-            print("Installiert. Die Pruefung laeuft noch einmal:")
+            print(tr("Installiert. Die Pruefung laeuft noch einmal:", "Installed. Running the check again:"))
             return subprocess.call([sys.executable, os.path.abspath(__file__)])
 
     if missing_teacher:
-        print("Fehlende Zusatzpakete (nur fuer die Lehrkraft noetig):")
+        print(tr("Fehlende Zusatzpakete (nur fuer die Lehrkraft noetig):",
+                 "Missing additional packages (needed by the teacher only):"))
         print("")
         print("    " + pip_command(missing_teacher))
         print("")
 
-    print("Danach diese Pruefung erneut ausfuehren.")
+    print(tr("Danach diese Pruefung erneut ausfuehren.", "Then run this check again."))
     return 1 if missing_required else 0
 
 

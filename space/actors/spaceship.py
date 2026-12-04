@@ -17,6 +17,7 @@ from pyfoot import Image, ScriptActor, World, redraws
 from .asteroid import Asteroid
 from .popup_message import show_alert
 from .power_up import PowerUp, power_ups_changed
+from pyfoot.texts import text as tr
 
 __all__ = ["Spaceship", "SpaceshipError"]
 
@@ -40,7 +41,7 @@ class Spaceship(ScriptActor):
             power_ups: Anzahl der PowerUps, die das Schiff mitfuehrt.
         """
         if power_ups < 0:
-            raise ValueError("Die Anzahl der PowerUps darf nicht negativ sein.")
+            raise ValueError(tr("space.negative_power_ups"))
         super().__init__(image=Image.from_file("spaceship.png"))
         self._power_ups = power_ups
 
@@ -86,18 +87,10 @@ class Spaceship(ScriptActor):
         world: World = self.world
 
         if not world.contains(target_x, target_y):
-            self._fail(
-                "Hilfe, ich verlasse die Welt!",
-                f"wollte von ({self.x}, {self.y}) nach ({target_x}, {target_y}) "
-                "fliegen, aber dort endet die Welt.",
-            )
+            self._fail("space.leaving_world", x=self.x, y=self.y, to_x=target_x, to_y=target_y)
 
         if world.objects_at(target_x, target_y, Asteroid):
-            self._fail(
-                "Autsch, ein Asteroid!",
-                f"wollte von ({self.x}, {self.y}) nach ({target_x}, {target_y}) "
-                "fliegen, aber dort liegt ein Asteroid.",
-            )
+            self._fail("space.asteroid", x=self.x, y=self.y, to_x=target_x, to_y=target_y)
 
     def turn_left(self) -> None:
         """Dreht das Raumschiff um eine Vierteldrehung nach links."""
@@ -116,11 +109,7 @@ class Spaceship(ScriptActor):
         """
         power_up: PowerUp | None = self.object_at_offset(0, 0, PowerUp)
         if power_up is None:
-            self._fail(
-                "Hier ist kein PowerUp!",
-                f"wollte bei ({self.x}, {self.y}) ein PowerUp aufsammeln, "
-                "aber dort liegt keines.",
-            )
+            self._fail("space.no_power_up_here", x=self.x, y=self.y)
         self.world.remove_object(power_up)
         power_ups_changed()
         self._power_ups += 1
@@ -133,11 +122,7 @@ class Spaceship(ScriptActor):
             SpaceshipError: Wenn das Raumschiff keine PowerUps mehr mitfuehrt.
         """
         if self._power_ups <= 0:
-            self._fail(
-                "Keine PowerUps mehr an Bord!",
-                f"wollte bei ({self.x}, {self.y}) ein PowerUp ablegen, "
-                "hat aber keines mehr.",
-            )
+            self._fail("space.no_power_ups_left", x=self.x, y=self.y)
         self.world.add_object(PowerUp(), self.x, self.y)
         self._power_ups -= 1
 
@@ -158,14 +143,19 @@ class Spaceship(ScriptActor):
     # Fehlerbehandlung
     # ------------------------------------------------------------------
 
-    def _fail(self, hint: str, reason: str) -> NoReturn:
+    def _fail(self, key: str, **values: int) -> NoReturn:
         """Zeigt den Hinweis in der Welt an und loest einen Fehler aus.
+
+        Args:
+            key: Schluessel der Texte; `<key>_alert` ist der kurze Ausruf in
+                der Welt, `<key>` die Meldung mit Ort und Grund.
+            values: Die Platzhalter der Meldung.
 
         Raises:
             SpaceshipError: immer.
         """
         if self.has_world:
-            show_alert(self.world, hint)
+            show_alert(self.world, tr(f"{key}_alert"))
             self.update_screen()
-        raise SpaceshipError(f"{type(self).__name__} {reason}")
+        raise SpaceshipError(tr(key, name=type(self).__name__, **values))
 

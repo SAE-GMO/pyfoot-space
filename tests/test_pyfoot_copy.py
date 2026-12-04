@@ -150,5 +150,5 @@ def test_missing_neighbour_names_location(tmp_path: Path) -> None:
 
     with pytest.raises(NeighbourMissing, match=r"tool\.sae-gmo\.neighbours"):
         neighbour("pyfoot", config)
-    with pytest.raises(NeighbourMissing, match="eingetragen"):
+    with pytest.raises(NeighbourMissing, match="configured"):
         neighbour("course", config)

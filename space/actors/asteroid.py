@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pyfoot import Actor, Image, World, random_number
+from pyfoot.texts import text as tr
 
 __all__ = ["Asteroid", "RandomAsteroid"]
 
@@ -33,9 +34,7 @@ class RandomAsteroid(Asteroid):
                 Asteroid bestehen bleibt. 1.0 bedeutet: bleibt immer.
         """
         if not 0.0 <= probability <= 1.0:
-            raise ValueError(
-                f"Die Wahrscheinlichkeit muss zwischen 0.0 und 1.0 liegen, war {probability}."
-            )
+            raise ValueError(tr("space.bad_probability", value=probability))
         super().__init__()
         self._probability = probability
 

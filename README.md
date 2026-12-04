@@ -113,6 +113,7 @@ in VS Code an die Zeile, `R` setzt zurueck, `Esc` schliesst das Fenster.
 | `space/actors/` | Spaceship, SensorSpaceship, PowerUp, Asteroid, Hinweisfenster | vorgegeben |
 | `space/worlds/` | Weltraumwelt und die Grundklasse `StartWorld` | vorgegeben |
 | `space/assets/` | Grafiken und das Skript, das sie erzeugt | vorgegeben |
+| `space/texts/` | Meldungen der Raumschiffe auf Deutsch und Englisch | vorgegeben |
 | `pyfoot/` | mitgelieferte Bibliothek -- **Kopie, hier nichts aendern**; im Repository nicht enthalten, siehe oben | vorgegeben |
 | `docs/` | Anleitung und Installationsanleitung, je als Markdown und PDF | alle |
 | `tools/` | Pruefwerkzeuge | |
@@ -245,6 +246,15 @@ python -m pytest
 
 Die Skripte unter `tools\` finden das Projekt selbst und lassen sich aus jedem
 Verzeichnis aufrufen.
+
+### Sprache
+
+Editor, Meldungen der Raumschiffe und die Werkzeuge der Schueler:innen
+(`check_environment`, `check_code`, `update_space`) sprechen Deutsch oder
+Englisch. Umgestellt wird im Editor mit der Schaltflaeche `Sprache` (Taste
+`L`); die Wahl steht danach in `pyproject.toml` unter `[tool.pyfoot]` und
+bleibt beim Auffrischen erhalten. Die Werkzeuge der Lehrkraft geben nur
+Englisch aus.
 
 ## Grafiken neu erzeugen
 

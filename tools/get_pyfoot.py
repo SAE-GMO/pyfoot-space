@@ -100,7 +100,7 @@ def install_from_folder(
     """
     version = installed_version(source)
     if version is None:
-        raise PyFootMissing(f"In {source} liegt keine PyFoot-Bibliothek.")
+        raise PyFootMissing(f"There is no PyFoot library in {source}.")
 
     new = target.with_name(target.name + ".neu")
     if new.exists():
@@ -133,7 +133,7 @@ def install_from_archive(
             zip_file.extractall(folder)
         packages = sorted(Path(folder).glob("*/pyfoot/__init__.py"))
         if not packages:
-            raise PyFootMissing(f"Das Archiv {archive.name} enthaelt kein Paket pyfoot/.")
+            raise PyFootMissing(f"The archive {archive.name} contains no package pyfoot/.")
         return install_from_folder(packages[0].parent, description, target, pin)
 
 
@@ -141,14 +141,14 @@ def _download(url: str, target: Path) -> None:
     try:
         with urllib.request.urlopen(url, timeout=60) as answer:
             target.write_bytes(answer.read())
-    except urllib.error.HTTPError as fehler:
+    except urllib.error.HTTPError as error:
         raise PyFootMissing(
-            f"{url} ist nicht abrufbar ({fehler.code}). Gibt es die Version schon?"
-        ) from fehler
-    except (urllib.error.URLError, TimeoutError) as fehler:
+            f"{url} cannot be fetched ({error.code}). Does the version exist yet?"
+        ) from error
+    except (urllib.error.URLError, TimeoutError) as error:
         raise PyFootMissing(
-            f"Keine Verbindung zu {url}. Besteht eine Internetverbindung?"
-        ) from fehler
+            f"No connection to {url}. Is there an internet connection?"
+        ) from error
 
 
 def fetch(local: bool = False, target: Path = TARGET) -> str:
@@ -168,7 +168,7 @@ def fetch(local: bool = False, target: Path = TARGET) -> str:
         version = install_from_archive(archive_path, pin.archive_url, target, pin)
     if version != pin.version:
         raise PyFootMissing(
-            f"Das Archiv enthaelt Version {version} statt {pin.version}."
+            f"The archive contains version {version} instead of {pin.version}."
         )
     return version
 
@@ -187,24 +187,24 @@ def ensure(target: Path = TARGET) -> str:
 
 def main(arguments: list[str]) -> int:
     """Holt PyFoot und meldet, welche Version jetzt vorliegt."""
-    parser = argparse.ArgumentParser(description="Holt die Bibliothek PyFoot in dieses Projekt.")
+    parser = argparse.ArgumentParser(description="Fetches the library PyFoot into this project.")
     parser.add_argument(
         "--local",
         action="store_true",
-        help="den Stand aus dem Nachbarprojekt pyfoot uebernehmen (zum Entwickeln)",
+        help="take the state of the neighbouring project pyfoot (for development)",
     )
     options = parser.parse_args(arguments)
 
     pin = pyfoot_pin()
     try:
         version = fetch(local=options.local)
-    except (PyFootMissing, LookupError) as fehler:
-        print(f"PyFoot konnte nicht geholt werden: {fehler}")
+    except (PyFootMissing, LookupError) as error:
+        print(f"PyFoot could not be fetched: {error}")
         return 1
 
-    print(f"PyFoot {version} liegt jetzt in {TARGET}")
+    print(f"PyFoot {version} is now in {TARGET}")
     if version != pin.version:
-        print(f"Hinweis: Festgelegt ist Version {pin.version} (pyproject.toml).")
+        print(f"Note: the pinned version is {pin.version} (pyproject.toml).")
     return 0
 
 

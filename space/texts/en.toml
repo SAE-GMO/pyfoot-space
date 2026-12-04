@@ -1,0 +1,18 @@
+# Texte in der Sprache English (en).
+# Platzhalter in {geschweiften Klammern} werden beim Anzeigen ausgefuellt;
+# eine weitere Sprache: diese Datei kopieren, umbenennen (z. B. fr.toml), uebersetzen.
+
+[language]
+name = "English"
+
+[space]
+asteroid = "{name} wanted to fly from ({x}, {y}) to ({to_x}, {to_y}), but there is an asteroid."
+asteroid_alert = "Ouch, an asteroid!"
+bad_probability = "The probability must be between 0.0 and 1.0, was {value}."
+leaving_world = "{name} wanted to fly from ({x}, {y}) to ({to_x}, {to_y}), but the world ends there."
+leaving_world_alert = "Help, I am leaving the world!"
+negative_power_ups = "The number of PowerUps must not be negative."
+no_power_up_here = "{name} wanted to collect a PowerUp at ({x}, {y}), but there is none."
+no_power_up_here_alert = "There is no PowerUp here!"
+no_power_ups_left = "{name} wanted to drop a PowerUp at ({x}, {y}), but has none left."
+no_power_ups_left_alert = "No PowerUps left on board!"

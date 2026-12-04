@@ -6,6 +6,7 @@ import time
 from collections import Counter
 
 from pyfoot import Actor, Color, Image, World, random_number
+from pyfoot.texts import text as tr
 
 __all__ = ["PowerUp", "RandomPowerUp", "power_ups_changed"]
 
@@ -121,9 +122,7 @@ class RandomPowerUp(PowerUp):
                 PowerUp bestehen bleibt. 1.0 bedeutet: bleibt immer.
         """
         if not 0.0 <= probability <= 1.0:
-            raise ValueError(
-                f"Die Wahrscheinlichkeit muss zwischen 0.0 und 1.0 liegen, war {probability}."
-            )
+            raise ValueError(tr("space.bad_probability", value=probability))
         super().__init__()
         self._probability = probability
 
