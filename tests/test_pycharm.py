@@ -17,55 +17,55 @@ sys.path.insert(0, str(PROJECT_ROOT / "tools"))
 
 from build_student_package import PACKAGE_NAME  # noqa: E402
 
-KONFIGURATIONEN = sorted((PROJECT_ROOT / ".run").glob("*.run.xml"))
+CONFIGURATIONS = sorted((PROJECT_ROOT / ".run").glob("*.run.xml"))
 
 
-def _optionen(datei: Path) -> tuple[ET.Element, dict[str, str]]:
-    konfiguration = ET.parse(datei).getroot().find("configuration")
-    assert konfiguration is not None
-    optionen = {
-        o.get("name", ""): o.get("value", "") for o in konfiguration.findall("option")
+def _options(file: Path) -> tuple[ET.Element, dict[str, str]]:
+    configuration = ET.parse(file).getroot().find("configuration")
+    assert configuration is not None
+    options = {
+        o.get("name", ""): o.get("value", "") for o in configuration.findall("option")
     }
-    return konfiguration, optionen
+    return configuration, options
 
 
-def test_es_gibt_beide_startkonfigurationen() -> None:
-    assert [d.name for d in KONFIGURATIONEN] == ["Editor.run.xml", "Raumschiff.run.xml"]
+def test_both_run_configurations_exist() -> None:
+    assert [d.name for d in CONFIGURATIONS] == ["Editor.run.xml", "Raumschiff.run.xml"]
 
 
-@pytest.mark.parametrize("datei", KONFIGURATIONEN, ids=lambda d: d.stem)
-def test_das_startskript_gibt_es(datei: Path) -> None:
-    _, optionen = _optionen(datei)
-    skript = optionen["SCRIPT_NAME"].replace("$PROJECT_DIR$", str(PROJECT_ROOT))
+@pytest.mark.parametrize("file", CONFIGURATIONS, ids=lambda d: d.stem)
+def test_start_script_exists(file: Path) -> None:
+    _, options = _options(file)
+    script = options["SCRIPT_NAME"].replace("$PROJECT_DIR$", str(PROJECT_ROOT))
 
-    assert Path(skript).is_file()
+    assert Path(script).is_file()
 
 
-@pytest.mark.parametrize("datei", KONFIGURATIONEN, ids=lambda d: d.stem)
-def test_gestartet_wird_im_projektordner(datei: Path) -> None:
+@pytest.mark.parametrize("file", CONFIGURATIONS, ids=lambda d: d.stem)
+def test_started_in_project_folder(file: Path) -> None:
     """Sonst stimmen die relativen Pfade nicht -- wie `cwd` in VS Code."""
-    _, optionen = _optionen(datei)
+    _, options = _options(file)
 
-    assert optionen["WORKING_DIRECTORY"] == "$PROJECT_DIR$"
+    assert options["WORKING_DIRECTORY"] == "$PROJECT_DIR$"
 
 
-@pytest.mark.parametrize("datei", KONFIGURATIONEN, ids=lambda d: d.stem)
-def test_das_modul_heisst_wie_der_ordner_im_paket(datei: Path) -> None:
+@pytest.mark.parametrize("file", CONFIGURATIONS, ids=lambda d: d.stem)
+def test_module_is_named_like_package_folder(file: Path) -> None:
     """PyCharm benennt das Modul nach dem geoeffneten Ordner.
 
     Die Schueler:innen oeffnen `SpaceProject`; heisst das Modul anders, meldet
     PyCharm die Konfiguration als fehlerhaft.
     """
-    konfiguration, _ = _optionen(datei)
-    modul = konfiguration.find("module")
+    configuration, _ = _options(file)
+    module = configuration.find("module")
 
-    assert modul is not None and modul.get("name") == PACKAGE_NAME
+    assert module is not None and module.get("name") == PACKAGE_NAME
 
 
-@pytest.mark.parametrize("datei", KONFIGURATIONEN, ids=lambda d: d.stem)
-def test_kein_fest_eingetragenes_python(datei: Path) -> None:
+@pytest.mark.parametrize("file", CONFIGURATIONS, ids=lambda d: d.stem)
+def test_no_hard_coded_python(file: Path) -> None:
     """Das Python waehlt jeder Rechner selbst; ein Pfad hier passte nur auf einen."""
-    _, optionen = _optionen(datei)
+    _, options = _options(file)
 
-    assert optionen["SDK_HOME"] == ""
-    assert optionen["IS_MODULE_SDK"] == "true"
+    assert options["SDK_HOME"] == ""
+    assert options["IS_MODULE_SDK"] == "true"

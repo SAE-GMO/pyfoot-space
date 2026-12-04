@@ -249,13 +249,13 @@ def plan(project: Path, files: dict[str, bytes], known: dict[str, str]) -> list[
     for target, data in sorted(files.items()):
         if target == MANIFEST:
             continue
-        hier = project / target
+        local_path = project / target
         new = data_hash(data, Path(target).suffix)
-        if not hier.is_file():
+        if not local_path.is_file():
             changes.append(Change(target, "neu"))
-        elif file_hash(hier) == new:
+        elif file_hash(local_path) == new:
             changes.append(Change(target, "gleich"))
-        elif known.get(target) == file_hash(hier):
+        elif known.get(target) == file_hash(local_path):
             changes.append(Change(target, "aktualisiert"))
         elif target in SHARED_FILES:
             changes.append(Change(target, "zusammengefuehrt"))

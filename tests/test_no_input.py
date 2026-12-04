@@ -52,13 +52,13 @@ def course_files() -> list[Path]:
     return [p for p in source_files() if p.name not in TOOLS_WITHOUT_COURSE_CONTENT]
 
 
-def test_es_gibt_ueberhaupt_quelltext_zu_pruefen() -> None:
+def test_there_is_source_to_check_at_all() -> None:
     """Sonst waeren die folgenden Tests stillschweigend wirkungslos."""
     assert len(source_files()) >= 5
 
 
 @pytest.mark.parametrize("path", source_files(), ids=lambda p: p.name)
-def test_keine_eingabefunktion_wird_verwendet(path: Path) -> None:
+def test_no_input_function_is_used(path: Path) -> None:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
     used: set[str] = set()
@@ -75,7 +75,7 @@ def test_keine_eingabefunktion_wird_verwendet(path: Path) -> None:
 
 
 @pytest.mark.parametrize("path", course_files(), ids=lambda p: p.name)
-def test_kein_eingabemodul_wird_eingebunden(path: Path) -> None:
+def test_no_input_module_is_imported(path: Path) -> None:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
     imported: set[str] = set()
@@ -92,7 +92,7 @@ def test_kein_eingabemodul_wird_eingebunden(path: Path) -> None:
     )
 
 
-def test_die_eingabe_ist_in_pyfoot_aber_vorhanden() -> None:
+def test_input_exists_in_pyfoot_though() -> None:
     """Gegenprobe: G7 verbietet die Verwendung, nicht das Vorhandensein (G5)."""
     import pyfoot
 

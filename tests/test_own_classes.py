@@ -32,25 +32,25 @@ COURSE = PROJECT_ROOT / "space"
 # ----------------------------------------------------------------------
 
 
-def test_beide_ordner_sind_pakete() -> None:
+def test_both_folders_are_packages() -> None:
     """Erst als Paket laesst sich `from ships import ...` schreiben."""
     assert (SHIPS / "__init__.py").is_file()
     assert (LEVELS / "__init__.py").is_file()
 
 
-def test_das_startschiff_liegt_im_schuelerordner() -> None:
+def test_start_ship_is_in_student_folder() -> None:
     assert (SHIPS / "normal_spaceship.py").is_file()
     assert codegen.source_file(NormalSpaceship).parent == SHIPS
 
 
-def test_das_startschiff_ist_kurz_geblieben() -> None:
+def test_start_ship_stayed_short() -> None:
     """Der Grund fuer die Auslagerung: nicht vom uebrigen Code erschlagen."""
-    zeilen = (SHIPS / "normal_spaceship.py").read_text(encoding="utf-8").splitlines()
+    lines = (SHIPS / "normal_spaceship.py").read_text(encoding="utf-8").splitlines()
 
-    assert len(zeilen) < 30, "Die Einstiegsdatei soll ueberschaubar bleiben."
+    assert len(lines) < 30, "Die Einstiegsdatei soll ueberschaubar bleiben."
 
 
-def test_das_startschiff_ist_ein_raumschiff() -> None:
+def test_start_ship_is_a_spaceship() -> None:
     assert issubclass(NormalSpaceship, Spaceship)
 
 
@@ -59,22 +59,22 @@ def test_das_startschiff_ist_ein_raumschiff() -> None:
 # ----------------------------------------------------------------------
 
 
-def test_neue_akteure_kommen_nach_ships() -> None:
+def test_new_actors_go_to_ships() -> None:
     assert codegen.class_folder_for(Spaceship) == SHIPS
     assert codegen.class_folder_for(SensorSpaceship) == SHIPS
     assert codegen.class_folder_for(PowerUp) == SHIPS
 
 
-def test_neue_welten_kommen_nach_levels() -> None:
+def test_new_worlds_go_to_levels() -> None:
     assert codegen.class_folder_for(SpaceWorld) == LEVELS
     assert codegen.class_folder_for(Level0) == LEVELS
 
 
-def test_nichts_landet_mehr_in_der_bibliothek() -> None:
+def test_nothing_lands_in_library_anymore() -> None:
     """Der Befund, der zu B4b gefuehrt hat."""
     for cls in (Spaceship, SensorSpaceship, PowerUp, SpaceWorld, Level0):
-        ziel = codegen.class_folder_for(cls)
-        assert COURSE not in ziel.parents and ziel != COURSE, cls.__name__
+        target = codegen.class_folder_for(cls)
+        assert COURSE not in target.parents and target != COURSE, cls.__name__
 
 
 # ----------------------------------------------------------------------
@@ -98,26 +98,26 @@ def module_level_imports(path: Path) -> set[str]:
     return names
 
 
-def test_der_kursinhalt_bindet_den_schuelerordner_nicht_beim_start_ein() -> None:
+def test_course_content_does_not_import_student_folder_at_start() -> None:
     """Die entscheidende Eigenschaft der Trennung.
 
     Wuerde eine Datei unter `space/` den Ordner `ships` schon beim Einlesen
     einbinden, legte ein Tippfehler in der Schuelerdatei `import space` lahm
     -- und damit jede Aufgabe, auch die ohne Bezug dazu.
     """
-    schuldige = [
+    culprits = [
         p.relative_to(PROJECT_ROOT)
         for p in sorted(COURSE.rglob("*.py"))
         if {"ships", "levels"} & module_level_imports(p)
     ]
 
-    assert not schuldige, (
+    assert not culprits, (
         "Diese Kursdateien binden den Schuelerordner beim Start ein: "
-        + ", ".join(str(p) for p in schuldige)
+        + ", ".join(str(p) for p in culprits)
     )
 
 
-def test_das_startlevel_setzt_trotzdem_ein_raumschiff_ein() -> None:
+def test_start_level_still_places_a_spaceship() -> None:
     """Level0 ist der Einstieg -- ohne Schiff koennte niemand loslegen."""
     world = Level0()
 
@@ -127,7 +127,7 @@ def test_das_startlevel_setzt_trotzdem_ein_raumschiff_ein() -> None:
     assert (ships[0].x, ships[0].y) == Level0.START
 
 
-def test_ein_selbst_gesetztes_raumschiff_steht_in_der_welt() -> None:
+def test_self_placed_spaceship_is_in_world() -> None:
     """So, wie es die Schueler:innen in der Oberflaeche tun."""
     class ProbeShip(Spaceship):
         def init(self) -> None:
@@ -143,7 +143,7 @@ def test_ein_selbst_gesetztes_raumschiff_steht_in_der_welt() -> None:
     assert (ships[0].x, ships[0].y) == Level1PowerUpRow.START
 
 
-def test_die_uebrigen_welten_bleiben_ohne_schiff() -> None:
+def test_other_worlds_stay_without_ship() -> None:
     """Entscheidung des Auftraggebers: Nur `Level0` bringt eines mit.
 
     In allen anderen Welten setzen die Schueler:innen ihr Raumschiff
@@ -162,7 +162,7 @@ def test_die_uebrigen_welten_bleiben_ohne_schiff() -> None:
 # ----------------------------------------------------------------------
 
 
-def test_kein_kursbestandteil_laesst_sich_loeschen() -> None:
+def test_no_course_part_can_be_deleted() -> None:
     """Die Erlaubnisliste muss den vorgegebenen Teil abdecken.
 
     Die Welten stehen **nicht** mehr darin: Sie liegen seit M7 in `levels/`
@@ -170,7 +170,7 @@ def test_kein_kursbestandteil_laesst_sich_loeschen() -> None:
     """
     from space import Asteroid, PopupMessage, RandomPowerUp
 
-    geschuetzt = [
+    protected = [
         Spaceship,
         SensorSpaceship,
         PowerUp,
@@ -180,13 +180,13 @@ def test_kein_kursbestandteil_laesst_sich_loeschen() -> None:
         SpaceWorld,
         StartWorld,
     ]
-    for cls in geschuetzt:
-        erlaubt, grund = codegen.can_delete(cls)
-        assert erlaubt is False, f"{cls.__name__} duerfte nicht loeschbar sein"
-        assert grund, f"{cls.__name__} nennt keinen Grund"
+    for cls in protected:
+        allowed, reason = codegen.can_delete(cls)
+        assert allowed is False, f"{cls.__name__} duerfte nicht loeschbar sein"
+        assert reason, f"{cls.__name__} nennt keinen Grund"
 
 
-def test_die_welten_gehoeren_den_schuelern_und_sind_loeschbar() -> None:
+def test_worlds_belong_to_students_and_are_deletable() -> None:
     """Entscheidung des Auftraggebers: Die Level liegen in `levels/`.
 
     Sie sollen umgebaut werden duerfen -- dann darf die Oberflaeche sie auch
@@ -195,26 +195,26 @@ def test_die_welten_gehoeren_den_schuelern_und_sind_loeschbar() -> None:
     from levels import Level0, Level1PowerUpRow
 
     for cls in (Level0, Level1PowerUpRow):
-        erlaubt, grund = codegen.can_delete(cls)
-        assert erlaubt is True, f"{cls.__name__}: {grund}"
+        allowed, reason = codegen.can_delete(cls)
+        assert allowed is True, f"{cls.__name__}: {reason}"
 
 
-def test_auch_pyfoot_selbst_ist_geschuetzt() -> None:
+def test_pyfoot_itself_is_protected_too() -> None:
     from pyfoot import Actor, World
 
     assert codegen.can_delete(Actor)[0] is False
     assert codegen.can_delete(World)[0] is False
 
 
-def test_das_startschiff_gehoert_den_schuelern_und_ist_loeschbar() -> None:
+def test_start_ship_belongs_to_students_and_is_deletable() -> None:
     """`normal_spaceship.py` liegt bewusst im eigenen Bereich.
 
     Die Datei wird im Unterricht zur Datei der Schueler:innen -- also darf
     die Oberflaeche sie auch wieder wegraeumen.
     """
-    erlaubt, grund = codegen.can_delete(NormalSpaceship)
+    allowed, reason = codegen.can_delete(NormalSpaceship)
 
-    assert erlaubt is True, grund
+    assert allowed is True, reason
 
 
 # ----------------------------------------------------------------------
@@ -222,23 +222,23 @@ def test_das_startschiff_gehoert_den_schuelern_und_ist_loeschbar() -> None:
 # ----------------------------------------------------------------------
 
 
-def test_jede_kurswelt_laesst_sich_ohne_werte_erzeugen() -> None:
+def test_every_course_world_can_be_created_without_values() -> None:
     """Sonst waere sie ueber das Kontextmenue nicht erreichbar."""
     import levels
     from pyfoot.editor.mode import can_construct
 
-    welten = [
+    worlds = [
         getattr(levels, name)
         for name in levels.__all__
         if isinstance(getattr(levels, name), type)
         and issubclass(getattr(levels, name), SpaceWorld)
     ]
-    assert len(welten) >= 10
-    for welt in welten:
-        assert can_construct(welt), f"{welt.__name__} braucht Werte im Konstruktor"
+    assert len(worlds) >= 10
+    for world in worlds:
+        assert can_construct(world), f"{world.__name__} braucht Werte im Konstruktor"
 
 
-def test_nur_das_startlevel_bringt_ein_schiff_mit() -> None:
+def test_only_start_level_brings_a_ship() -> None:
     """Der Einstieg soll ohne Vorbereitung gelingen -- alles Weitere nicht."""
     from levels import Level1PowerUpRow, Level2AsteroidWall
 

@@ -28,7 +28,7 @@ POWER_UP_SOURCE = PROJECT_ROOT / "space" / "actors" / "power_up.py"
 # ----------------------------------------------------------------------
 
 
-def test_die_vorlage_nimmt_den_kurzen_einfuhrweg() -> None:
+def test_template_uses_short_import_path() -> None:
     """`from space import Spaceship`, nicht der Weg ueber das Untermodul."""
     text = codegen.render_subclass(Spaceship, "MyShip")
 
@@ -36,7 +36,7 @@ def test_die_vorlage_nimmt_den_kurzen_einfuhrweg() -> None:
     assert "space.actors.spaceship" not in text
 
 
-def test_die_vorlage_legt_init_an() -> None:
+def test_template_creates_init() -> None:
     """`init` ist im Kurs die Methode, in die geschrieben wird."""
     text = codegen.render_subclass(Spaceship, "MyShip")
 
@@ -44,7 +44,7 @@ def test_die_vorlage_legt_init_an() -> None:
     assert "def init(self) -> None:" in text
 
 
-def test_die_vorlage_liefert_keine_fehlenden_methoden_mit() -> None:
+def test_template_adds_no_missing_methods() -> None:
     """Didaktische Auflage E2: `turn_right` bleibt Aufgabe der Schueler:innen."""
     text = codegen.render_subclass(Spaceship, "MyShip")
 
@@ -52,7 +52,7 @@ def test_die_vorlage_liefert_keine_fehlenden_methoden_mit() -> None:
     assert "is_asteroid_left" not in text
 
 
-def test_die_vorlage_traegt_slots() -> None:
+def test_template_has_slots() -> None:
     """`__slots__` wirkt nur, wenn es jede Klasse der Kette hat.
 
     Eine im Editor erzeugte Unterklasse ohne die Angabe holt das `__dict__`
@@ -64,7 +64,7 @@ def test_die_vorlage_traegt_slots() -> None:
     assert "__slots__ = ()" in text
 
 
-def test_die_neue_klasse_ist_sofort_verwendbar(tmp_path: Path) -> None:
+def test_new_class_is_usable_at_once(tmp_path: Path) -> None:
     """Anforderung B4: ohne Nacharbeit lauffaehig."""
     path = codegen.create_subclass(Spaceship, "MyShip", folder=tmp_path)
 
@@ -84,7 +84,7 @@ def test_die_neue_klasse_ist_sofort_verwendbar(tmp_path: Path) -> None:
     assert not hasattr(ship, "__dict__"), "Die Vorlage darf kein `__dict__` oeffnen."
 
 
-def test_auch_ein_sensorschiff_laesst_sich_ableiten(tmp_path: Path) -> None:
+def test_sensor_ship_can_be_subclassed_too(tmp_path: Path) -> None:
     path = codegen.create_subclass(SensorSpaceship, "Scout", folder=tmp_path)
 
     text = path.read_text(encoding="utf-8")
@@ -92,7 +92,7 @@ def test_auch_ein_sensorschiff_laesst_sich_ableiten(tmp_path: Path) -> None:
     ast.parse(text)
 
 
-def test_die_kursdateien_bleiben_unberuehrt(tmp_path: Path) -> None:
+def test_course_files_stay_untouched(tmp_path: Path) -> None:
     before = POWER_UP_SOURCE.read_text(encoding="utf-8")
 
     codegen.create_subclass(Spaceship, "MyShip", folder=tmp_path)
@@ -113,14 +113,14 @@ def power_up_copy(tmp_path: Path) -> Path:
     return target
 
 
-def test_die_bilder_des_projekts_werden_gefunden() -> None:
+def test_project_images_are_found() -> None:
     images = codegen.available_images()
 
     assert "power_up.png" in images
     assert "asteroid.png" in images
 
 
-def test_ein_bild_laesst_sich_zuweisen(power_up_copy: Path) -> None:
+def test_image_can_be_assigned(power_up_copy: Path) -> None:
     codegen.assign_image(PowerUp, "asteroid.png", path=power_up_copy)
 
     text = power_up_copy.read_text(encoding="utf-8")
@@ -129,7 +129,7 @@ def test_ein_bild_laesst_sich_zuweisen(power_up_copy: Path) -> None:
     ast.parse(text)
 
 
-def test_nur_die_gemeinte_klasse_aendert_sich(power_up_copy: Path) -> None:
+def test_only_intended_class_changes(power_up_copy: Path) -> None:
     """In der Datei stehen zwei Klassen."""
     codegen.assign_image(PowerUp, "asteroid.png", path=power_up_copy)
 
@@ -138,7 +138,7 @@ def test_nur_die_gemeinte_klasse_aendert_sich(power_up_copy: Path) -> None:
     assert "def construction_code(self) -> str:" in text
 
 
-def test_vor_dem_zuweisen_entsteht_eine_sicherungskopie(power_up_copy: Path) -> None:
+def test_backup_is_made_before_assigning(power_up_copy: Path) -> None:
     original = power_up_copy.read_text(encoding="utf-8")
 
     backup = codegen.assign_image(PowerUp, "asteroid.png", path=power_up_copy)
@@ -151,7 +151,7 @@ def test_vor_dem_zuweisen_entsteht_eine_sicherungskopie(power_up_copy: Path) -> 
 # ----------------------------------------------------------------------
 
 
-def test_das_menue_zeigt_die_kursbefehle() -> None:
+def test_menu_shows_course_commands() -> None:
     ship = NormalSpaceship()
     members = callable_members(ship)
 
@@ -159,18 +159,18 @@ def test_das_menue_zeigt_die_kursbefehle() -> None:
         assert expected in members, expected
 
 
-def test_das_menue_taeuscht_keine_fehlenden_befehle_vor() -> None:
+def test_menu_does_not_fake_missing_commands() -> None:
     """Didaktische Auflage E2 -- sonst suchten Schueler:innen an falscher Stelle."""
     members = callable_members(NormalSpaceship())
 
     assert "turn_right" not in members
 
 
-def test_befehle_mit_werten_erscheinen_nicht() -> None:
+def test_commands_with_values_do_not_appear() -> None:
     """`say` braucht einen Text und ist deshalb nicht dabei (D3)."""
     assert "say" not in callable_members(NormalSpaceship())
 
 
-def test_die_wahrnehmung_erscheint_nur_beim_sensorschiff() -> None:
+def test_sensors_appear_only_for_sensor_ship() -> None:
     plain = callable_members(NormalSpaceship())
     assert "can_move" not in plain

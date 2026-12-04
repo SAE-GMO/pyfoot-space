@@ -28,24 +28,24 @@ from build_student_package import build_folder  # noqa: E402
 
 
 @pytest.fixture
-def paket(tmp_path: Path) -> Path:
+def package(tmp_path: Path) -> Path:
     return build_folder(tmp_path / "Space").target
 
 
-def starten(paket: Path, programm: str) -> subprocess.CompletedProcess[str]:
+def start(package: Path, program: str) -> subprocess.CompletedProcess[str]:
     """Startet einen eigenen Prozess im Paketordner -- ohne Fenster."""
-    (paket / "probe.py").write_text(
+    (package / "probe.py").write_text(
         "import sys\nfrom pathlib import Path\nsys.path.insert(0, str(Path.cwd()))\n"
-        + textwrap.dedent(programm),
+        + textwrap.dedent(program),
         encoding="utf-8",
     )
-    umgebung = dict(os.environ)
-    umgebung.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", PYTHONIOENCODING="utf-8")
-    umgebung.pop("PYFOOT_UI", None)
+    environment = dict(os.environ)
+    environment.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", PYTHONIOENCODING="utf-8")
+    environment.pop("PYFOOT_UI", None)
     return subprocess.run(
         [sys.executable, "probe.py"],
-        cwd=paket,
-        env=umgebung,
+        cwd=package,
+        env=environment,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -53,7 +53,7 @@ def starten(paket: Path, programm: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-NEUSTART = """
+RESTART = """
 from pyfoot import enable_ui, set_world
 from pyfoot.editor.sidebar import class_tree
 from levels import Level0
@@ -64,16 +64,16 @@ print("KLASSEN", " ".join(sorted(row.cls.__name__ for row in class_tree())))
 """
 
 
-def klassen_nach_neustart(paket: Path) -> list[str]:
-    ergebnis = starten(paket, NEUSTART)
-    assert ergebnis.returncode == 0, ergebnis.stderr
-    zeile = [z for z in ergebnis.stdout.splitlines() if z.startswith("KLASSEN ")][0]
-    return zeile.split()[1:]
+def classes_after_restart(package: Path) -> list[str]:
+    result = start(package, RESTART)
+    assert result.returncode == 0, result.stderr
+    line = [z for z in result.stdout.splitlines() if z.startswith("KLASSEN ")][0]
+    return line.split()[1:]
 
 
-def test_angelegte_klassen_ueberstehen_den_neustart(paket: Path) -> None:
-    ergebnis = starten(
-        paket,
+def test_created_classes_survive_restart(package: Path) -> None:
+    result = start(
+        package,
         """
         from pyfoot import enable_ui, get_engine, set_world
         from levels import Level0
@@ -87,16 +87,16 @@ def test_angelegte_klassen_ueberstehen_den_neustart(paket: Path) -> None:
         engine.create_subclass(StartWorld, "ProbeLevel")
         """,
     )
-    assert ergebnis.returncode == 0, ergebnis.stderr
-    assert "in ships/__init__.py eingetragen" in ergebnis.stdout
+    assert result.returncode == 0, result.stderr
+    assert "in ships/__init__.py eingetragen" in result.stdout
 
-    klassen = klassen_nach_neustart(paket)
+    classes = classes_after_restart(package)
 
-    assert "ProbeShip" in klassen
-    assert "ProbeLevel" in klassen
+    assert "ProbeShip" in classes
+    assert "ProbeLevel" in classes
 
 
-def test_unterklasse_eines_eigenen_raumschiffs_ueberlebt_den_neustart(paket: Path) -> None:
+def test_subclass_of_own_spaceship_survives_restart(package: Path) -> None:
     """Befund vom 18.09.2026: `AlphaShip(NormalSpaceship)` legte den Start lahm.
 
     Die neue Datei schreibt `from ships import NormalSpaceship`. Stand ihre
@@ -105,8 +105,8 @@ def test_unterklasse_eines_eigenen_raumschiffs_ueberlebt_den_neustart(paket: Pat
     `ImportError: cannot import name 'NormalSpaceship' from partially
     initialized module 'ships'`.
     """
-    ergebnis = starten(
-        paket,
+    result = start(
+        package,
         """
         from pyfoot import enable_ui, get_engine, set_world
         from levels import Level0
@@ -117,17 +117,17 @@ def test_unterklasse_eines_eigenen_raumschiffs_ueberlebt_den_neustart(paket: Pat
         get_engine().create_subclass(NormalSpaceship, "AlphaShip")
         """,
     )
-    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert result.returncode == 0, result.stderr
 
-    text = (paket / "ships" / "__init__.py").read_text(encoding="utf-8")
+    text = (package / "ships" / "__init__.py").read_text(encoding="utf-8")
     assert text.index("from .normal_spaceship import") < text.index("from .alpha_ship import")
     assert text.index('"NormalSpaceship"') < text.index('"AlphaShip"')
-    assert "AlphaShip" in klassen_nach_neustart(paket)
+    assert "AlphaShip" in classes_after_restart(package)
 
 
-def test_nach_dem_loeschen_startet_der_editor_weiter(paket: Path) -> None:
-    ergebnis = starten(
-        paket,
+def test_editor_still_starts_after_deleting(package: Path) -> None:
+    result = start(
+        package,
         """
         from pyfoot import enable_ui, get_engine, set_world
         from levels import Level0, Level7Grid
@@ -140,19 +140,19 @@ def test_nach_dem_loeschen_startet_der_editor_weiter(paket: Path) -> None:
         print("STATUS", engine.status)
         """,
     )
-    assert ergebnis.returncode == 0, ergebnis.stderr
-    assert "Level7Grid entfernt" in ergebnis.stdout
+    assert result.returncode == 0, result.stderr
+    assert "Level7Grid entfernt" in result.stdout
 
-    klassen = klassen_nach_neustart(paket)
+    classes = classes_after_restart(package)
 
-    assert "Level7Grid" not in klassen
-    assert "Level6ForLoop" in klassen
+    assert "Level7Grid" not in classes
+    assert "Level6ForLoop" in classes
 
 
-def test_die_paketdateien_bestehen_die_typpruefung(paket: Path) -> None:
+def test_package_files_pass_type_check(package: Path) -> None:
     """Die Eintraege muessen so aussehen, wie sie von Hand geschrieben wuerden."""
-    ergebnis = starten(
-        paket,
+    result = start(
+        package,
         """
         from pyfoot import enable_ui, get_engine, set_world
         from levels import Level0
@@ -163,18 +163,18 @@ def test_die_paketdateien_bestehen_die_typpruefung(paket: Path) -> None:
         get_engine().create_subclass(Spaceship, "ProbeShip")
         """,
     )
-    assert ergebnis.returncode == 0, ergebnis.stderr
+    assert result.returncode == 0, result.stderr
 
-    pruefung = subprocess.run(
+    check = subprocess.run(
         # Geprueft werden nur die Schuelerordner; die Bibliothek hat ihre
         # eigene, projektbezogene Pruefung (`check_project.py`).
         [sys.executable, "-m", "mypy", "--strict", "--follow-imports=silent", "ships", "levels"],
-        cwd=paket,
+        cwd=package,
         capture_output=True,
         text=True,
         timeout=300,
     )
-    assert pruefung.returncode == 0, pruefung.stdout
-    text = (paket / "ships" / "__init__.py").read_text(encoding="utf-8")
+    assert check.returncode == 0, check.stdout
+    text = (package / "ships" / "__init__.py").read_text(encoding="utf-8")
     assert "from .probe_ship import ProbeShip\n" in text
     assert '    "ProbeShip",\n' in text

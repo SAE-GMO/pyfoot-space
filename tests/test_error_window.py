@@ -42,34 +42,34 @@ from build_student_package import build_folder  # noqa: E402
 # ----------------------------------------------------------------------
 
 
-def test_level0_importiert_das_raumschiff_bei_den_anderen_imports() -> None:
+def test_level0_imports_spaceship_with_other_imports() -> None:
     """Wunsch des Auftraggebers: Imports stehen oben -- das sollen die
     Schueler:innen so lernen. Eine spaete Einfuhr mitten im Code faellt hier auf.
     """
-    baum = ast.parse((PROJECT_ROOT / "levels" / "level0.py").read_text(encoding="utf-8"))
+    tree = ast.parse((PROJECT_ROOT / "levels" / "level0.py").read_text(encoding="utf-8"))
 
-    oben = [
+    top_level = [
         node
-        for node in baum.body
+        for node in tree.body
         if isinstance(node, ast.ImportFrom) and node.module == "ships"
     ]
-    assert [alias.name for node in oben for alias in node.names] == ["NormalSpaceship"]
+    assert [alias.name for node in top_level for alias in node.names] == ["NormalSpaceship"]
 
-    for node in ast.walk(baum):
+    for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            eingebettet = [n for n in ast.walk(node) if isinstance(n, (ast.Import, ast.ImportFrom))]
-            assert not eingebettet, f"Import innerhalb von {node.name}()"
+            embedded = [n for n in ast.walk(node) if isinstance(n, (ast.Import, ast.ImportFrom))]
+            assert not embedded, f"Import innerhalb von {node.name}()"
 
 
-def test_vscode_speichert_beim_wechsel_ins_fenster() -> None:
+def test_vscode_saves_on_window_switch() -> None:
     """Ohne Speichern gibt es nichts neu einzulesen (H7)."""
-    einstellungen = json.loads(
+    settings = json.loads(
         (PROJECT_ROOT / ".vscode" / "settings.json").read_text(encoding="utf-8")
     )
-    assert einstellungen["files.autoSave"] == "onFocusChange"
+    assert settings["files.autoSave"] == "onFocusChange"
 
 
-def test_vscode_voreinstellungen_fuer_den_unterricht() -> None:
+def test_vscode_defaults_for_class() -> None:
     """Strg + Mausrad vergroessert die Schrift; helles Farbschema.
 
     Im Projektordner statt im Benutzerprofil, weil die Schule die Profile bei
@@ -77,24 +77,24 @@ def test_vscode_voreinstellungen_fuer_den_unterricht() -> None:
     "Default Light Modern" ist die alte Kennung; neuere Versionen von VS Code
     setzen sie selbst in "Light Modern" um, aeltere (MNS+ 1.105) kennen nur sie.
     """
-    einstellungen = json.loads(
+    settings = json.loads(
         (PROJECT_ROOT / ".vscode" / "settings.json").read_text(encoding="utf-8")
     )
-    assert einstellungen["editor.mouseWheelZoom"] is True
-    assert einstellungen["workbench.colorTheme"] == "Default Light Modern"
+    assert settings["editor.mouseWheelZoom"] is True
+    assert settings["workbench.colorTheme"] == "Default Light Modern"
 
 
-def test_vscode_ki_funktionen_sind_aus() -> None:
+def test_vscode_ai_features_are_off() -> None:
     """Copilot und Chat sind im Projekt abgeschaltet (Wunsch der Lehrkraft, 19.11.2026).
 
     Gilt fuer jedes Projekt, das Schueler:innen bekommen -- auch fuer die
     Projekte zu HUEs und Klassenarbeiten (Leistungsueberpruefungen, Regel zu
     KI-Funktionen in der Entwicklungsumgebung).
     """
-    einstellungen = json.loads(
+    settings = json.loads(
         (PROJECT_ROOT / ".vscode" / "settings.json").read_text(encoding="utf-8")
     )
-    assert einstellungen["chat.disableAIFeatures"] is True
+    assert settings["chat.disableAIFeatures"] is True
 
 
 # ----------------------------------------------------------------------
@@ -194,7 +194,7 @@ def panel_of(engine: Engine) -> ErrorPanel:
 
 
 @pytest.mark.parametrize(
-    ("ship_class", "hinweis", "feld"),
+    ("ship_class", "hint", "cell"),
     [
         (LeavesTheWorld, "Hilfe, ich verlasse die Welt!", (0, 0)),
         (HitsTheAsteroid, "Autsch, ein Asteroid!", (1, 1)),
@@ -202,11 +202,11 @@ def panel_of(engine: Engine) -> ErrorPanel:
         (DropsWithoutPowerUps, "Keine PowerUps mehr an Bord!", (0, 1)),
     ],
 )
-def test_jeder_raumschiff_fehler_oeffnet_das_fehlerfenster(
+def test_every_spaceship_error_opens_error_window(
     monkeypatch: pytest.MonkeyPatch,
     ship_class: type[Spaceship],
-    hinweis: str,
-    feld: tuple[int, int],
+    hint: str,
+    cell: tuple[int, int],
 ) -> None:
     """H2: alle vier Fehler gleich -- das Programm laeuft weiter."""
     engine, ship = run_in_editor(monkeypatch, ship_class)
@@ -216,12 +216,12 @@ def test_jeder_raumschiff_fehler_oeffnet_das_fehlerfenster(
     assert report.title == "Fehler mitten im Lauf"
     assert engine.is_paused()
     # Der Hinweis in der Welt bleibt wie bisher.
-    assert engine.world.objects(PopupMessage), f"'{hinweis}' fehlt in der Welt."
+    assert engine.world.objects(PopupMessage), f"'{hint}' fehlt in der Welt."
     # Das Raumschiff steht auf dem letzten gueltigen Feld.
-    assert (ship.x, ship.y) == feld
+    assert (ship.x, ship.y) == cell
 
 
-def test_python_fehler_im_raumschiff_mit_deutschem_hinweis(
+def test_python_error_in_spaceship_with_german_hint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     engine, _ = run_in_editor(monkeypatch, TypoInName)
@@ -231,7 +231,7 @@ def test_python_fehler_im_raumschiff_mit_deutschem_hinweis(
     assert "noch nicht geschrieben" in report.hint
 
 
-def test_gezeigt_wird_die_zeile_im_eigenen_code(
+def test_shows_line_in_own_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """H3: nicht `spaceship.py`, wo der Fehler ausgeloest wird.
@@ -247,7 +247,7 @@ def test_gezeigt_wird_die_zeile_im_eigenen_code(
     assert report.code == "self.move()"
 
 
-def test_ohne_anmeldung_stuende_dort_die_bibliothek(
+def test_without_registration_library_would_be_there(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Gegenprobe zu H3: Ohne angemeldeten Ordner fuehrt die Spur in `space/`."""
@@ -260,11 +260,11 @@ def test_ohne_anmeldung_stuende_dort_die_bibliothek(
     assert report.file.name == "spaceship.py"
 
 
-def test_powerup_ausserhalb_der_welt_wird_gemeldet() -> None:
+def test_power_up_outside_world_is_reported() -> None:
     """H8: Vorher stand es still und unsichtbar neben der Welt."""
-    welt = Arena()
+    world = Arena()
     with pytest.raises(ValueError, match="ausserhalb der Welt"):
-        welt.add_object(PowerUp(), 4, 0)
+        world.add_object(PowerUp(), 4, 0)
 
 
 # ----------------------------------------------------------------------
@@ -273,25 +273,25 @@ def test_powerup_ausserhalb_der_welt_wird_gemeldet() -> None:
 
 
 @pytest.fixture
-def paket(tmp_path: Path) -> Path:
+def package(tmp_path: Path) -> Path:
     """Ein frisch gebautes Schuelerpaket in einem Testordner."""
     return build_folder(tmp_path / "Space").target
 
 
 def run_script(folder: Path, script: str, *arguments: str) -> subprocess.CompletedProcess[str]:
     """Fuehrt ein Programm im Paketordner aus -- ohne sichtbares Fenster."""
-    umgebung = dict(os.environ)
-    umgebung.update(
+    environment = dict(os.environ)
+    environment.update(
         SDL_VIDEODRIVER="dummy",
         SDL_AUDIODRIVER="dummy",
         PYTHONIOENCODING="utf-8",
         PYTHONDONTWRITEBYTECODE="1",
     )
-    umgebung.pop("PYFOOT_UI", None)
+    environment.pop("PYFOOT_UI", None)
     return subprocess.run(
         [sys.executable, script, *arguments],
         cwd=folder,
-        env=umgebung,
+        env=environment,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -299,7 +299,7 @@ def run_script(folder: Path, script: str, *arguments: str) -> subprocess.Complet
     )
 
 
-WEITERARBEITEN = textwrap.dedent(
+CONTINUE_WORK = textwrap.dedent(
     """
     import sys
     from pathlib import Path
@@ -345,35 +345,35 @@ WEITERARBEITEN = textwrap.dedent(
 )
 
 
-def test_datei_aendern_und_zuruecksetzen(paket: Path) -> None:
+def test_change_file_and_reset(package: Path) -> None:
     """H7 mit dem echten Projekt: `levels` bindet `ships` oben ein."""
-    (paket / "probe_weiterarbeiten.py").write_text(WEITERARBEITEN, encoding="utf-8")
+    (package / "probe_weiterarbeiten.py").write_text(CONTINUE_WORK, encoding="utf-8")
 
-    ergebnis = run_script(paket, "probe_weiterarbeiten.py")
-    zeilen = dict(
-        line.split(" ", 1) for line in ergebnis.stdout.splitlines() if " " in line
+    result = run_script(package, "probe_weiterarbeiten.py")
+    lines = dict(
+        line.split(" ", 1) for line in result.stdout.splitlines() if " " in line
     )
 
-    assert ergebnis.returncode == 0, ergebnis.stderr
-    assert zeilen["NEUE_KLASSE"] == "True"
-    assert zeilen["NEUER_CODE"] == "True"
-    assert zeilen["STATUS"].startswith("Neu eingebunden: normal_spaceship.py")
-    assert zeilen["FEHLER"] == "SyntaxError"
-    assert zeilen["STELLE"].startswith("ships/normal_spaceship.py, Zeile")
-    assert zeilen["WELT_BLEIBT"] == "True"
-    assert zeilen["REPARIERT"] == "True"
+    assert result.returncode == 0, result.stderr
+    assert lines["NEUE_KLASSE"] == "True"
+    assert lines["NEUER_CODE"] == "True"
+    assert lines["STATUS"].startswith("Neu eingebunden: normal_spaceship.py")
+    assert lines["FEHLER"] == "SyntaxError"
+    assert lines["STELLE"].startswith("ships/normal_spaceship.py, Zeile")
+    assert lines["WELT_BLEIBT"] == "True"
+    assert lines["REPARIERT"] == "True"
 
 
-def test_fehler_beim_start_mit_zusammenfassung(paket: Path) -> None:
+def test_error_at_start_with_summary(package: Path) -> None:
     """H6: Vor dem Fenster gibt es nur die Konsole -- dort steht, wo es klemmt."""
-    datei = paket / "ships" / "normal_spaceship.py"
-    text = datei.read_text(encoding="utf-8")
-    datei.write_text(text.replace("def init(self)", "def init(self", 1), encoding="utf-8")
+    file = package / "ships" / "normal_spaceship.py"
+    text = file.read_text(encoding="utf-8")
+    file.write_text(text.replace("def init(self)", "def init(self", 1), encoding="utf-8")
 
-    ergebnis = run_script(paket, "main_editor.py")
+    result = run_script(package, "main_editor.py")
 
-    assert ergebnis.returncode != 0
-    ausgabe = ergebnis.stderr
-    assert "Traceback" in ausgabe
-    assert "Fehler vor dem Start: SyntaxError" in ausgabe
-    assert "Stelle: ships/normal_spaceship.py:" in ausgabe
+    assert result.returncode != 0
+    output = result.stderr
+    assert "Traceback" in output
+    assert "Fehler vor dem Start: SyntaxError" in output
+    assert "Stelle: ships/normal_spaceship.py:" in output

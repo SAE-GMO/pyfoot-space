@@ -50,7 +50,7 @@ __all__ = [
 
 
 @pytest.fixture
-def projekt(tmp_path: Path) -> Path:
+def project(tmp_path: Path) -> Path:
     """Legt ein kleines Projekt mit zwei Dateien an."""
     (tmp_path / "ships").mkdir()
     (tmp_path / "ships" / "normal_spaceship.py").write_text("alt\n", encoding="utf-8")
@@ -63,12 +63,12 @@ def projekt(tmp_path: Path) -> Path:
 # ----------------------------------------------------------------------
 
 
-def test_zeilenenden_machen_aus_einer_datei_keine_andere() -> None:
+def test_line_endings_do_not_make_a_different_file() -> None:
     """Ein Editor, der `\\n` zu `\\r\\n` macht, darf keine Meldung ausloesen."""
     assert data_hash(b"a\r\nb\r\n", ".py") == data_hash(b"a\nb\n", ".py")
 
 
-def test_bei_bilddateien_zaehlt_jedes_byte() -> None:
+def test_every_byte_counts_for_image_files() -> None:
     """Dort waere das Ersetzen von Zeichen eine Beschaedigung."""
     assert data_hash(b"a\r\nb", ".png") != data_hash(b"a\nb", ".png")
 
@@ -78,53 +78,53 @@ def test_bei_bilddateien_zaehlt_jedes_byte() -> None:
 # ----------------------------------------------------------------------
 
 
-def test_der_oberste_ordner_des_archivs_faellt_weg(tmp_path: Path) -> None:
-    ziel = tmp_path / "Space.zip"
-    with zipfile.ZipFile(ziel, "w") as archive:
+def test_top_folder_of_archive_is_dropped(tmp_path: Path) -> None:
+    target = tmp_path / "Space.zip"
+    with zipfile.ZipFile(target, "w") as archive:
         archive.writestr("Space/main_space.py", "start\n")
         archive.writestr("Space/ships/normal_spaceship.py", "neu\n")
 
-    assert sorted(package_files(ziel)) == ["main_space.py", "ships/normal_spaceship.py"]
+    assert sorted(package_files(target)) == ["main_space.py", "ships/normal_spaceship.py"]
 
 
-def test_ein_archiv_ohne_obersten_ordner_bleibt_wie_es_ist(tmp_path: Path) -> None:
+def test_archive_without_top_folder_stays_as_is(tmp_path: Path) -> None:
     """So sieht `Space.zip` ab 0.1.5 aus -- der Ordner `space` darf nicht wegfallen."""
-    ziel = tmp_path / "Space.zip"
-    with zipfile.ZipFile(ziel, "w") as archive:
+    target = tmp_path / "Space.zip"
+    with zipfile.ZipFile(target, "w") as archive:
         archive.writestr("main_space.py", "start\n")
         archive.writestr("space/__init__.py", "\n")
 
-    assert sorted(package_files(ziel)) == ["main_space.py", "space/__init__.py"]
+    assert sorted(package_files(target)) == ["main_space.py", "space/__init__.py"]
 
 
-def test_das_gebaute_paket_wird_vollstaendig_gelesen(tmp_path: Path) -> None:
+def test_built_package_is_read_completely(tmp_path: Path) -> None:
     from build_student_package import build_folder, build_zip
 
-    archiv = package_files(build_zip(tmp_path / "Space.zip").target)
-    ordner = package_files(build_folder(tmp_path / "Space").target)
+    archive = package_files(build_zip(tmp_path / "Space.zip").target)
+    folder = package_files(build_folder(tmp_path / "Space").target)
 
-    assert archiv == ordner
+    assert archive == folder
 
 
-def test_ein_leeres_paket_wird_gemeldet(tmp_path: Path) -> None:
-    ziel = tmp_path / "leer.zip"
-    with zipfile.ZipFile(ziel, "w"):
+def test_empty_package_is_reported(tmp_path: Path) -> None:
+    target = tmp_path / "leer.zip"
+    with zipfile.ZipFile(target, "w"):
         pass
 
     with pytest.raises(ValueError):
-        package_files(ziel)
+        package_files(target)
 
 
-def test_die_neueste_zip_wird_gefunden(tmp_path: Path) -> None:
-    alt = tmp_path / "Space.zip"
-    neu = tmp_path / "Space_neu.zip"
-    alt.write_bytes(b"1")
-    neu.write_bytes(b"2")
+def test_newest_zip_is_found(tmp_path: Path) -> None:
+    old_zip = tmp_path / "Space.zip"
+    new = tmp_path / "Space_neu.zip"
+    old_zip.write_bytes(b"1")
+    new.write_bytes(b"2")
     import os
 
-    os.utime(neu, (alt.stat().st_mtime + 60, alt.stat().st_mtime + 60))
+    os.utime(new, (old_zip.stat().st_mtime + 60, old_zip.stat().st_mtime + 60))
 
-    assert find_package([tmp_path]) == neu
+    assert find_package([tmp_path]) == new
 
 
 # ----------------------------------------------------------------------
@@ -132,85 +132,85 @@ def test_die_neueste_zip_wird_gefunden(tmp_path: Path) -> None:
 # ----------------------------------------------------------------------
 
 
-def test_eine_unberuehrte_datei_wird_aufgefrischt(projekt: Path) -> None:
-    bekannt = {"ships/normal_spaceship.py": data_hash(b"alt\n", ".py")}
+def test_untouched_file_is_refreshed(project: Path) -> None:
+    known = {"ships/normal_spaceship.py": data_hash(b"alt\n", ".py")}
 
-    changes = plan(projekt, {"ships/normal_spaceship.py": b"neu\n"}, bekannt)
+    changes = plan(project, {"ships/normal_spaceship.py": b"neu\n"}, known)
 
     assert changes == [Change("ships/normal_spaceship.py", "aktualisiert")]
 
 
-def test_eine_selbst_geaenderte_datei_bleibt(projekt: Path) -> None:
+def test_self_edited_file_is_kept(project: Path) -> None:
     """Der Kern der Sache: Hier steckt die Arbeit der Schuelerin."""
-    bekannt = {"ships/normal_spaceship.py": data_hash(b"ausgeliefert\n", ".py")}
+    known = {"ships/normal_spaceship.py": data_hash(b"ausgeliefert\n", ".py")}
 
-    changes = plan(projekt, {"ships/normal_spaceship.py": b"neu\n"}, bekannt)
+    changes = plan(project, {"ships/normal_spaceship.py": b"neu\n"}, known)
 
     assert changes == [Change("ships/normal_spaceship.py", "eigene")]
 
 
-def test_ohne_manifest_bleibt_der_eigene_ordner_unberuehrt(projekt: Path) -> None:
+def test_without_manifest_own_folder_stays_untouched(project: Path) -> None:
     """Beim ersten Auffrischen eines alten Projekts gibt es keine Pruefsummen."""
-    changes = plan(projekt, {"ships/normal_spaceship.py": b"neu\n"}, {})
+    changes = plan(project, {"ships/normal_spaceship.py": b"neu\n"}, {})
 
     assert changes == [Change("ships/normal_spaceship.py", "eigene")]
 
 
-def test_ohne_manifest_wird_mitgeliefertes_erneuert(projekt: Path) -> None:
+def test_without_manifest_bundled_files_are_renewed(project: Path) -> None:
     """`main_space.py` und `pyfoot\\` schreibt niemand um -- sonst blieben sie
     fuer immer auf dem alten Stand.
     """
-    changes = plan(projekt, {"main_space.py": b"neu\n"}, {})
+    changes = plan(project, {"main_space.py": b"neu\n"}, {})
 
     assert changes == [Change("main_space.py", "aktualisiert")]
 
 
-def test_die_pycharm_einstellung_des_rechners_bleibt(projekt: Path) -> None:
+def test_computer_pycharm_setting_is_kept(project: Path) -> None:
     """PyCharm schreibt `.idea/` beim Oeffnen um (gewaehltes Python) -- das
     Auffrischen darf das nicht zuruecksetzen, auch ohne Manifest nicht."""
-    (projekt / ".idea").mkdir()
-    (projekt / ".idea" / "pyfoot-space.iml").write_text("vom Rechner\n", encoding="utf-8")
-    changes = plan(projekt, {".idea/pyfoot-space.iml": b"aus dem Paket\n"}, {})
+    (project / ".idea").mkdir()
+    (project / ".idea" / "pyfoot-space.iml").write_text("vom Rechner\n", encoding="utf-8")
+    changes = plan(project, {".idea/pyfoot-space.iml": b"aus dem Paket\n"}, {})
 
     assert changes == [Change(".idea/pyfoot-space.iml", "eigene")]
 
 
-def test_eine_fehlende_datei_kommt_dazu(projekt: Path) -> None:
-    changes = plan(projekt, {"ships/delta_spaceship.py": b"neu\n"}, {})
+def test_missing_file_is_added(project: Path) -> None:
+    changes = plan(project, {"ships/delta_spaceship.py": b"neu\n"}, {})
 
     assert changes == [Change("ships/delta_spaceship.py", "neu")]
 
 
-def test_eine_gleiche_datei_bleibt_unangetastet(projekt: Path) -> None:
-    changes = plan(projekt, {"main_space.py": b"start\n"}, {})
+def test_identical_file_stays_untouched(project: Path) -> None:
+    changes = plan(project, {"main_space.py": b"start\n"}, {})
 
     assert changes == [Change("main_space.py", "gleich")]
 
 
-def test_eine_entfallene_datei_wird_nur_gemeldet(projekt: Path) -> None:
+def test_dropped_file_is_only_reported(project: Path) -> None:
     """Geloescht wird nichts -- vielleicht steht dort eigene Arbeit."""
-    bekannt = {"main_space.py": data_hash(b"start\n", ".py")}
+    known = {"main_space.py": data_hash(b"start\n", ".py")}
 
-    changes = plan(projekt, {"ships/delta_spaceship.py": b"x\n"}, bekannt)
+    changes = plan(project, {"ships/delta_spaceship.py": b"x\n"}, known)
 
     assert Change("main_space.py", "entfallen") in changes
 
 
-def test_die_eigene_datei_wird_nicht_ueberschrieben(projekt: Path) -> None:
+def test_own_file_is_not_overwritten(project: Path) -> None:
     changes = [Change("ships/normal_spaceship.py", "eigene")]
 
-    hinweise = apply(projekt, {"ships/normal_spaceship.py": b"neu\n"}, changes)
+    hints = apply(project, {"ships/normal_spaceship.py": b"neu\n"}, changes)
 
-    assert (projekt / "ships" / "normal_spaceship.py").read_text(encoding="utf-8") == "alt\n"
-    assert (projekt / "ships" / "normal_spaceship.py.neu").read_bytes() == b"neu\n"
-    assert hinweise and "normal_spaceship.py.neu" in hinweise[0]
+    assert (project / "ships" / "normal_spaceship.py").read_text(encoding="utf-8") == "alt\n"
+    assert (project / "ships" / "normal_spaceship.py.neu").read_bytes() == b"neu\n"
+    assert hints and "normal_spaceship.py.neu" in hints[0]
 
 
-def test_die_neue_version_traegt_keine_endung_py(projekt: Path) -> None:
+def test_new_version_has_no_py_suffix(project: Path) -> None:
     """Sonst stuende sie im Klassenbaum und mypy pruefte sie mit."""
-    apply(projekt, {"ships/normal_spaceship.py": b"neu\n"}, [Change("ships/normal_spaceship.py", "eigene")])
+    apply(project, {"ships/normal_spaceship.py": b"neu\n"}, [Change("ships/normal_spaceship.py", "eigene")])
 
-    assert not list((projekt / "ships").glob("*.neu.py"))
+    assert not list((project / "ships").glob("*.neu.py"))
 
 
 # ----------------------------------------------------------------------
@@ -218,59 +218,59 @@ def test_die_neue_version_traegt_keine_endung_py(projekt: Path) -> None:
 # ----------------------------------------------------------------------
 
 
-def test_eigene_klassen_ueberstehen_das_zusammenfuehren() -> None:
-    eigen = INIT.replace(
+def test_own_classes_survive_merging() -> None:
+    own = INIT.replace(
         "from .sensor_spaceship import SensorSpaceship",
         "from .sensor_spaceship import SensorSpaceship\nfrom .alpha_ship import AlphaShip",
     ).replace('    "SensorSpaceship",\n]', '    "SensorSpaceship",\n    "AlphaShip",\n]')
-    neu = INIT.replace(
+    new = INIT.replace(
         "from .sensor_spaceship import SensorSpaceship",
         "from .sensor_spaceship import SensorSpaceship\nfrom .delta_spaceship import DeltaSpaceship",
     ).replace('    "SensorSpaceship",\n]', '    "SensorSpaceship",\n    "DeltaSpaceship",\n]')
 
-    zusammen = merge_init(neu, eigen)
+    merged = merge_init(new, own)
 
-    assert zusammen is not None
-    assert "from .alpha_ship import AlphaShip" in zusammen
-    assert "from .delta_spaceship import DeltaSpaceship" in zusammen
-    assert '    "AlphaShip",' in zusammen
+    assert merged is not None
+    assert "from .alpha_ship import AlphaShip" in merged
+    assert "from .delta_spaceship import DeltaSpaceship" in merged
+    assert '    "AlphaShip",' in merged
 
 
-def test_die_eigene_klasse_steht_hinter_der_grundklasse() -> None:
+def test_own_class_comes_after_base_class() -> None:
     """Sonst bricht der Start ab: `partially initialized module`."""
-    eigen = INIT.replace(
+    own = INIT.replace(
         "__all__", "from .alpha_ship import AlphaShip\n\n__all__"
     ).replace('    "SensorSpaceship",\n]', '    "SensorSpaceship",\n    "AlphaShip",\n]')
 
-    zusammen = merge_init(INIT, eigen)
+    merged = merge_init(INIT, own)
 
-    assert zusammen is not None
-    zeilen = zusammen.splitlines()
-    assert zeilen.index("from .normal_spaceship import NormalSpaceship") < zeilen.index(
+    assert merged is not None
+    lines = merged.splitlines()
+    assert lines.index("from .normal_spaceship import NormalSpaceship") < lines.index(
         "from .alpha_ship import AlphaShip"
     )
 
 
-def test_ohne_eigene_klassen_bleibt_die_neue_datei_wie_sie_ist() -> None:
+def test_without_own_classes_new_file_stays_as_is() -> None:
     assert merge_init(INIT, INIT) == INIT
 
 
-def test_eine_unbekannte_paketdatei_wird_nicht_angeruehrt() -> None:
+def test_unknown_package_file_is_not_touched() -> None:
     """Wer dort von Hand aufgeraeumt hat, soll es so wiederfinden."""
     assert merge_init("# nichts drin\n", INIT) is None
 
 
-def test_zeilenenden_verdoppeln_sich_nicht() -> None:
+def test_line_endings_do_not_double() -> None:
     """Auf Windows machte ein unachtsames Schreiben aus `\\r\\n` ein `\\r\\r\\n`."""
-    eigen = INIT.replace("\n", "\r\n").replace(
+    own = INIT.replace("\n", "\r\n").replace(
         "from .sensor_spaceship import SensorSpaceship\r\n",
         "from .sensor_spaceship import SensorSpaceship\r\nfrom .alpha_ship import AlphaShip\r\n",
     ).replace('    "SensorSpaceship",\r\n]', '    "SensorSpaceship",\r\n    "AlphaShip",\r\n]')
 
-    zusammen = merge_init(INIT.replace("\n", "\r\n"), eigen)
+    merged = merge_init(INIT.replace("\n", "\r\n"), own)
 
-    assert zusammen is not None
-    assert "\r\r" not in zusammen
+    assert merged is not None
+    assert "\r\r" not in merged
 
 
 # ----------------------------------------------------------------------
@@ -278,16 +278,16 @@ def test_zeilenenden_verdoppeln_sich_nicht() -> None:
 # ----------------------------------------------------------------------
 
 
-def test_die_sicherung_enthaelt_das_projekt(projekt: Path) -> None:
-    (projekt / "ships" / "__pycache__").mkdir()
-    (projekt / "ships" / "__pycache__" / "x.pyc").write_bytes(b"0")
+def test_backup_contains_project(project: Path) -> None:
+    (project / "ships" / "__pycache__").mkdir()
+    (project / "ships" / "__pycache__" / "x.pyc").write_bytes(b"0")
 
-    ziel = backup(projekt, when="probe")
+    target = backup(project, when="probe")
 
-    with zipfile.ZipFile(ziel) as archive:
-        namen = archive.namelist()
-    assert "ships/normal_spaceship.py" in namen
-    assert not [n for n in namen if "__pycache__" in n]
+    with zipfile.ZipFile(target) as archive:
+        names = archive.namelist()
+    assert "ships/normal_spaceship.py" in names
+    assert not [n for n in names if "__pycache__" in n]
 
 
 # ----------------------------------------------------------------------
@@ -295,7 +295,7 @@ def test_die_sicherung_enthaelt_das_projekt(projekt: Path) -> None:
 # ----------------------------------------------------------------------
 
 
-def test_das_manifest_nennt_sich_nicht_selbst() -> None:
+def test_manifest_does_not_list_itself() -> None:
     """Seine eigene Pruefsumme koennte er nicht kennen."""
     text = manifest_of({"tools/paket.json": b"{}", "main_space.py": b"x\n"}, "2026-10-01")
 
@@ -341,29 +341,29 @@ class FakeRunner:
         if "ls-remote" in command:
             return self.ls_remote
         if "clone" in command:
-            ziel = Path(command[-1])
-            ziel.mkdir(parents=True)
-            if "pyfoot-space" in ziel.name:
-                (ziel / "pyproject.toml").write_text(SPACE_PYPROJECT, encoding="utf-8")
+            target = Path(command[-1])
+            target.mkdir(parents=True)
+            if "pyfoot-space" in target.name:
+                (target / "pyproject.toml").write_text(SPACE_PYPROJECT, encoding="utf-8")
         elif command[-3:-1] == ["--folder", "--out"] and self.build:
-            paket = Path(command[-1]) / "Space"
-            paket.mkdir(parents=True)
-            (paket / "main_space.py").write_text("neu\n", encoding="utf-8")
+            package = Path(command[-1]) / "Space"
+            package.mkdir(parents=True)
+            (package / "main_space.py").write_text("neu\n", encoding="utf-8")
         return ""
 
 
-def test_der_neueste_tag_wird_zahlenweise_bestimmt() -> None:
+def test_newest_tag_is_determined_numerically() -> None:
     """`v0.10.0` ist neuer als `v0.9.0`, auch wenn es als Text kleiner ist."""
     assert newest_tag(LS_REMOTE) == "v0.10.0"
 
 
-def test_ohne_versions_tag_gibt_es_keinen_neuesten() -> None:
+def test_without_version_tag_there_is_no_newest() -> None:
     """Andere Tags zaehlen nicht."""
     assert newest_tag("abc\trefs/tags/probe\n") is None
     assert newest_tag("") is None
 
 
-def test_die_adresse_steht_in_der_pyproject(tmp_path: Path) -> None:
+def test_url_is_in_pyproject(tmp_path: Path) -> None:
     """Die Adresse kommt aus `[project.urls]`, sonst gilt die Vorgabe."""
     assert repository_of(tmp_path) == REPOSITORY
 
@@ -373,38 +373,38 @@ def test_die_adresse_steht_in_der_pyproject(tmp_path: Path) -> None:
     assert repository_of(tmp_path) == "https://example.org/space"
 
 
-def test_die_eigene_pyproject_nennt_das_repository() -> None:
+def test_own_pyproject_names_repository() -> None:
     """Das ausgelieferte Projekt fragt am richtigen Ort nach."""
     assert repository_of(PROJECT_ROOT) == REPOSITORY
 
 
-def test_git_fragt_nie_nach_einer_anmeldung() -> None:
+def test_git_never_asks_for_login() -> None:
     """Gespeicherte Anmeldungen bleiben aus -- das Repository ist oeffentlich."""
     runner = FakeRunner()
     latest_tag("https://example.org/space", run=runner)
 
-    befehl = runner.commands[0]
-    assert befehl[1:3] == ["-c", "credential.helper="]
-    assert befehl[-4:] == ["ls-remote", "--tags", "--refs", "https://example.org/space"]
+    command = runner.commands[0]
+    assert command[1:3] == ["-c", "credential.helper="]
+    assert command[-4:] == ["ls-remote", "--tags", "--refs", "https://example.org/space"]
 
 
-def test_git_wandelt_keine_zeilenenden_um(tmp_path: Path) -> None:
+def test_git_does_not_convert_line_endings(tmp_path: Path) -> None:
     """Mit `core.autocrlf=true` gingen sonst die PDFs beim Klonen kaputt."""
     runner = FakeRunner()
     fetch_package("https://example.org/space", "v0.10.0", tmp_path, run=runner)
 
-    for befehl in (c for c in runner.commands if "clone" in c):
-        stelle = befehl.index("core.autocrlf=false")
-        assert befehl[stelle - 1] == "-c"
+    for command in (c for c in runner.commands if "clone" in c):
+        index = command.index("core.autocrlf=false")
+        assert command[index - 1] == "-c"
 
 
-def test_ohne_tag_wird_das_gemeldet() -> None:
+def test_without_tag_this_is_reported() -> None:
     """Ein Repository ohne Version ist ein Fehler, kein leeres Paket."""
     with pytest.raises(FetchFailed, match="keine Version"):
         latest_tag("https://example.org/space", run=FakeRunner(ls_remote=""))
 
 
-def test_ohne_git_wird_das_gemeldet(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_without_git_this_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fehlt git, sagt die Meldung genau das."""
     monkeypatch.setattr("update_space.shutil.which", lambda name: None)
 
@@ -412,32 +412,32 @@ def test_ohne_git_wird_das_gemeldet(monkeypatch: pytest.MonkeyPatch) -> None:
         latest_tag("https://example.org/space", run=FakeRunner())
 
 
-def test_das_paket_entsteht_aus_dem_getaggten_stand(tmp_path: Path) -> None:
+def test_package_is_built_from_tagged_state(tmp_path: Path) -> None:
     """Geholt wird der Tag, dazu PyFoot in der Version, die er festlegt."""
     runner = FakeRunner()
 
-    paket = fetch_package("https://example.org/space", "v0.10.0", tmp_path, run=runner)
+    package = fetch_package("https://example.org/space", "v0.10.0", tmp_path, run=runner)
 
-    assert (paket / "main_space.py").read_text(encoding="utf-8") == "neu\n"
-    klone = [c for c in runner.commands if "clone" in c]
-    assert klone[0][-4:] == ["--branch", "v0.10.0", "https://example.org/space",
+    assert (package / "main_space.py").read_text(encoding="utf-8") == "neu\n"
+    clones = [c for c in runner.commands if "clone" in c]
+    assert clones[0][-4:] == ["--branch", "v0.10.0", "https://example.org/space",
                              str(tmp_path / "pyfoot-space")]
-    assert klone[1][-4:] == ["--branch", "v0.3.0", "https://example.org/pyfoot",
+    assert clones[1][-4:] == ["--branch", "v0.3.0", "https://example.org/pyfoot",
                              str((tmp_path / "pyfoot").resolve())]
 
 
-def test_gebaut_wird_mit_den_werkzeugen_des_neuen_stands(tmp_path: Path) -> None:
+def test_build_uses_tools_of_new_state(tmp_path: Path) -> None:
     """Was ins Paket gehoert, bestimmt die neue Version, nicht die alte."""
     runner = FakeRunner()
 
     fetch_package("https://example.org/space", "v0.10.0", tmp_path, run=runner)
 
-    werkzeuge = [Path(c[1]) for c in runner.commands if c[0] == sys.executable]
-    neu = tmp_path / "pyfoot-space" / "tools"
-    assert werkzeuge == [neu / "get_pyfoot.py", neu / "build_student_package.py"]
+    tools = [Path(c[1]) for c in runner.commands if c[0] == sys.executable]
+    new = tmp_path / "pyfoot-space" / "tools"
+    assert tools == [new / "get_pyfoot.py", new / "build_student_package.py"]
 
 
-def test_ein_fehlendes_paket_wird_gemeldet(tmp_path: Path) -> None:
+def test_missing_package_is_reported(tmp_path: Path) -> None:
     """Baut das Werkzeug nichts, endet es mit einer Meldung."""
     with pytest.raises(FetchFailed, match="nicht gebaut"):
         fetch_package(
@@ -445,114 +445,114 @@ def test_ein_fehlendes_paket_wird_gemeldet(tmp_path: Path) -> None:
         )
 
 
-def test_mit_der_neuesten_version_gibt_es_nichts_zu_tun(
+def test_nothing_to_do_with_newest_version(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Steht der neueste Tag schon im Manifest, wird nichts geholt."""
     monkeypatch.setattr(update_space, "_known_hashes", lambda project: ({}, "v0.10.0"))
     monkeypatch.setattr(update_space, "latest_tag", lambda repository: "v0.10.0")
 
-    def nicht_holen(*args: object) -> Path:
+    def do_not_fetch(*args: object) -> Path:
         raise AssertionError("darf nicht geholt werden")
 
-    monkeypatch.setattr(update_space, "fetch_package", nicht_holen)
+    monkeypatch.setattr(update_space, "fetch_package", do_not_fetch)
 
     assert update_space.main(["--dry-run"]) == 0
     assert "schon die neueste Version (v0.10.0)" in capsys.readouterr().out
 
 
-def test_ohne_netz_zeigt_es_den_weg_ueber_die_zip(
+def test_without_network_zip_route_is_shown(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Geht GitHub nicht, nennt das Werkzeug den Grund und den anderen Weg."""
 
-    def kein_netz(repository: str) -> str:
+    def no_network(repository: str) -> str:
         raise FetchFailed("Could not resolve host: github.com")
 
-    monkeypatch.setattr(update_space, "latest_tag", kein_netz)
+    monkeypatch.setattr(update_space, "latest_tag", no_network)
     monkeypatch.setattr(update_space, "find_package", lambda: None)
 
     assert update_space.main(["--dry-run"]) == 1
-    ausgabe = capsys.readouterr().out
-    assert "Could not resolve host" in ausgabe
-    assert "update_space.py C:" in ausgabe
+    output = capsys.readouterr().out
+    assert "Could not resolve host" in output
+    assert "update_space.py C:" in output
 
 
-def _paket_zip(ziel: Path, version: str) -> Path:
+def _package_zip(target: Path, version: str) -> Path:
     """Eine kleine SpaceProject.zip mit Manifest."""
-    with zipfile.ZipFile(ziel, "w") as archive:
+    with zipfile.ZipFile(target, "w") as archive:
         archive.writestr("main_space.py", "start\n")
         archive.writestr(update_space.MANIFEST, f'{{"version": "{version}", "dateien": {{}}}}')
-    return ziel
+    return target
 
 
-def _github_geht_nicht(monkeypatch: pytest.MonkeyPatch) -> None:
-    def kein_netz(repository: str) -> str:
+def _github_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_network(repository: str) -> str:
         raise FetchFailed("Das Paket wurde nicht gebaut.")
 
-    monkeypatch.setattr(update_space, "latest_tag", kein_netz)
+    monkeypatch.setattr(update_space, "latest_tag", no_network)
     monkeypatch.setattr(update_space, "_known_hashes", lambda project: ({}, "v0.1.3"))
 
 
-def test_ohne_github_nennt_es_den_download_link(
+def test_without_github_download_link_is_named(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Statt eines Platzhalters: der feste Link und der echte Ordner Downloads."""
-    _github_geht_nicht(monkeypatch)
+    _github_unavailable(monkeypatch)
     monkeypatch.setattr(update_space, "find_package", lambda: None)
 
     assert update_space.main(["--dry-run"]) == 1
-    ausgabe = capsys.readouterr().out
-    assert "releases/latest/download/SpaceProject.zip" in ausgabe
-    assert str(Path.home() / "Downloads" / "SpaceProject.zip") in ausgabe
-    assert "Pfad" not in ausgabe, "kein Platzhalter C:\Pfad mehr"
+    output = capsys.readouterr().out
+    assert "releases/latest/download/SpaceProject.zip" in output
+    assert str(Path.home() / "Downloads" / "SpaceProject.zip") in output
+    assert "Pfad" not in output, r"kein Platzhalter C:\Pfad mehr"
 
 
-def test_eine_gefundene_zip_wird_mit_j_verwendet(
+def test_found_zip_is_used_with_j(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     """Wunsch der Lehrkraft (20.11.2026): die ZIP aus Downloads mit j uebernehmen."""
-    _github_geht_nicht(monkeypatch)
-    zip_datei = _paket_zip(tmp_path / "SpaceProject.zip", "v0.1.8")
-    monkeypatch.setattr(update_space, "find_package", lambda: zip_datei)
-    monkeypatch.setattr(update_space, "_ask", lambda frage: True)
+    _github_unavailable(monkeypatch)
+    zip_file = _package_zip(tmp_path / "SpaceProject.zip", "v0.1.8")
+    monkeypatch.setattr(update_space, "find_package", lambda: zip_file)
+    monkeypatch.setattr(update_space, "_ask", lambda question: True)
 
     assert update_space.main(["--dry-run"]) == 0
-    ausgabe = capsys.readouterr().out
-    assert "Version v0.1.8" in ausgabe
-    assert "v0.1.3  ->  v0.1.8" in ausgabe
+    output = capsys.readouterr().out
+    assert "Version v0.1.8" in output
+    assert "v0.1.3  ->  v0.1.8" in output
 
 
-def test_ohne_j_bleibt_es_beim_hinweis(
+def test_without_j_only_hint_is_given(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    _github_geht_nicht(monkeypatch)
-    zip_datei = _paket_zip(tmp_path / "SpaceProject.zip", "v0.1.8")
-    monkeypatch.setattr(update_space, "find_package", lambda: zip_datei)
-    monkeypatch.setattr(update_space, "_ask", lambda frage: False)
+    _github_unavailable(monkeypatch)
+    zip_file = _package_zip(tmp_path / "SpaceProject.zip", "v0.1.8")
+    monkeypatch.setattr(update_space, "find_package", lambda: zip_file)
+    monkeypatch.setattr(update_space, "_ask", lambda question: False)
 
     assert update_space.main(["--dry-run"]) == 1
-    assert f"update_space.py {zip_datei}" in capsys.readouterr().out
+    assert f"update_space.py {zip_file}" in capsys.readouterr().out
 
 
-def test_die_eigene_version_wird_nicht_angeboten(
+def test_own_version_is_not_offered(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     """Eine alte ZIP in Downloads mit derselben Version bringt nichts."""
-    _github_geht_nicht(monkeypatch)
-    zip_datei = _paket_zip(tmp_path / "SpaceProject.zip", "v0.1.3")
-    monkeypatch.setattr(update_space, "find_package", lambda: zip_datei)
+    _github_unavailable(monkeypatch)
+    zip_file = _package_zip(tmp_path / "SpaceProject.zip", "v0.1.3")
+    monkeypatch.setattr(update_space, "find_package", lambda: zip_file)
 
-    def nicht_fragen(frage: str) -> bool:
+    def do_not_ask(question: str) -> bool:
         raise AssertionError("darf nicht fragen")
 
-    monkeypatch.setattr(update_space, "_ask", nicht_fragen)
+    monkeypatch.setattr(update_space, "_ask", do_not_ask)
 
     assert update_space.main(["--dry-run"]) == 1
     assert "schon hast" in capsys.readouterr().out
 
 
-def test_ohne_tastatur_wird_nicht_gefragt(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_without_keyboard_no_question(monkeypatch: pytest.MonkeyPatch) -> None:
     """Umgeleitet oder im Test: nie auf eine Eingabe warten."""
     monkeypatch.setattr("sys.stdin", None)
 

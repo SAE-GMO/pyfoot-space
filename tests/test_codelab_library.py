@@ -20,14 +20,14 @@ sys.path.insert(0, str(PROJECT_ROOT / "tools"))
 from build_codelab_library import build, collect, manifest, release  # noqa: E402
 
 
-def test_oben_liegen_nur_manifest_und_lib(tmp_path: Path) -> None:
+def test_top_level_has_only_manifest_and_lib(tmp_path: Path) -> None:
     with zipfile.ZipFile(build(tmp_path / "bib.zip")) as archive:
-        oben = {name.split("/")[0] for name in archive.namelist()}
+        top_level = {name.split("/")[0] for name in archive.namelist()}
 
-    assert oben == {"codelab-bibliothek.yaml", "lib"}
+    assert top_level == {"codelab-bibliothek.yaml", "lib"}
 
 
-def test_das_manifest_nennt_format_und_version() -> None:
+def test_manifest_names_format_and_version() -> None:
     text = manifest("v9.8.7")
 
     assert "format: codelab-bibliothek\n" in text
@@ -37,39 +37,39 @@ def test_das_manifest_nennt_format_und_version() -> None:
     assert '  SDL_VIDEODRIVER: "dummy"\n' in text
 
 
-def test_die_version_ist_die_des_projekts() -> None:
+def test_version_is_project_version() -> None:
     import tomllib
 
-    with (PROJECT_ROOT / "pyproject.toml").open("rb") as datei:
-        version = tomllib.load(datei)["project"]["version"]
+    with (PROJECT_ROOT / "pyproject.toml").open("rb") as file:
+        version = tomllib.load(file)["project"]["version"]
     assert release() == f"v{version}"
 
 
-def test_ships_ist_nur_als_vorlage_dabei() -> None:
+def test_ships_is_included_only_as_template() -> None:
     """`ships` bilden die Tests aus der Abgabe nach -- hier stuende es im Weg."""
-    ziele = [ziel for _, ziel in collect()]
+    targets = [target for _, target in collect()]
 
-    assert not any(z.startswith("lib/ships/") for z in ziele)
-    assert "lib/ships_template/normal_spaceship.py" in ziele
-
-
-def test_nichts_von_lehrkraft_oder_tests() -> None:
-    ziele = [ziel for _, ziel in collect()]
-
-    for ziel in ziele:
-        assert not ziel.startswith(("lib/tests/", "lib/tools/")), ziel
-        assert "__pycache__" not in ziel and not ziel.endswith(".pyc"), ziel
+    assert not any(z.startswith("lib/ships/") for z in targets)
+    assert "lib/ships_template/normal_spaceship.py" in targets
 
 
-def test_lizenzen_reisen_mit() -> None:
-    ziele = [ziel for _, ziel in collect()]
+def test_nothing_from_teacher_or_tests() -> None:
+    targets = [target for _, target in collect()]
 
-    assert "lib/LICENSE" in ziele
-    assert "lib/pyfoot/LICENSE" in ziele
+    for target in targets:
+        assert not target.startswith(("lib/tests/", "lib/tools/")), target
+        assert "__pycache__" not in target and not target.endswith(".pyc"), target
+
+
+def test_licenses_travel_along() -> None:
+    targets = [target for _, target in collect()]
+
+    assert "lib/LICENSE" in targets
+    assert "lib/pyfoot/LICENSE" in targets
 
 
 #: Ein Testlauf wie in CodeLab: `ships` aus Abgabe und Vorlage, Abgabe zuerst.
-CODELAB_LAUF = textwrap.dedent(
+CODELAB_RUN = textwrap.dedent(
     """
     import sys, types
     from pathlib import Path
@@ -115,31 +115,31 @@ SCOUT_SHIP = textwrap.dedent(
 )
 
 
-def test_ein_testlauf_wie_in_codelab(tmp_path: Path) -> None:
+def test_test_run_like_codelab(tmp_path: Path) -> None:
     """Nur `scout_ship.py` abgegeben: `levels` laesst sich trotzdem laden."""
     with zipfile.ZipFile(build(tmp_path / "bib.zip")) as archive:
         archive.extractall(tmp_path / "bib")
     src = tmp_path / "src"
     src.mkdir()
     (src / "scout_ship.py").write_text(SCOUT_SHIP, encoding="utf-8")
-    (tmp_path / "lauf.py").write_text(CODELAB_LAUF, encoding="utf-8")
+    (tmp_path / "lauf.py").write_text(CODELAB_RUN, encoding="utf-8")
 
-    umgebung = {
+    environment = {
         **os.environ,
         "SDL_VIDEODRIVER": "dummy",
         "SDL_AUDIODRIVER": "dummy",
         "PYGAME_HIDE_SUPPORT_PROMPT": "1",
         "PYTHONPATH": "",
     }
-    ergebnis = subprocess.run(
+    result = subprocess.run(
         [sys.executable, "-I", str(tmp_path / "lauf.py"), str(tmp_path / "bib" / "lib"), str(src)],
         capture_output=True,
         text=True,
-        env=umgebung,
+        env=environment,
         cwd=tmp_path,
         timeout=120,
     )
 
-    assert ergebnis.returncode == 0, ergebnis.stderr
-    assert "REST 0" in ergebnis.stdout
-    assert "LEVEL0 NormalSpaceship" in ergebnis.stdout
+    assert result.returncode == 0, result.stderr
+    assert "REST 0" in result.stdout
+    assert "LEVEL0 NormalSpaceship" in result.stdout

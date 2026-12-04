@@ -61,12 +61,12 @@ def ship_of(world: Level1aPowerUpField | Level2AsteroidWall) -> Spaceship:
     return ships[0]
 
 
-def test_die_kursdatei_ist_vorhanden() -> None:
+def test_course_file_exists() -> None:
     """Sonst liefen die folgenden Tests stillschweigend ins Leere."""
     assert LEVEL_SOURCE.is_file()
 
 
-def test_ein_level_laesst_sich_sichern(level_copy: Path) -> None:
+def test_level_can_be_saved(level_copy: Path) -> None:
     world = Level1aPowerUpField()
     ship = ship_of(world)
 
@@ -78,31 +78,31 @@ def test_ein_level_laesst_sich_sichern(level_copy: Path) -> None:
     ast.parse(text)
 
 
-def test_die_uebrigen_weltdateien_bleiben_unberuehrt(tmp_path: Path) -> None:
+def test_other_world_files_stay_untouched(tmp_path: Path) -> None:
     """Seit M7 liegt jede Welt in einer eigenen Datei -- 15 andere.
 
     Gesichert wird immer nur die eine. Waeren die Dateien vertauschbar,
     verlore man beim Sichern fremde Welten.
     """
-    vorher = {
-        datei.name: datei.read_text(encoding="utf-8")
-        for datei in sorted(LEVELS.glob("*.py"))
+    before = {
+        file.name: file.read_text(encoding="utf-8")
+        for file in sorted(LEVELS.glob("*.py"))
     }
-    assert len(vorher) > 10, "Es muessen viele einzelne Weltdateien sein."
+    assert len(before) > 10, "Es muessen viele einzelne Weltdateien sein."
 
-    kopie = tmp_path / LEVEL_SOURCE.name
-    kopie.write_text(LEVEL_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
+    copy = tmp_path / LEVEL_SOURCE.name
+    copy.write_text(LEVEL_SOURCE.read_text(encoding="utf-8"), encoding="utf-8")
     world = Level1aPowerUpField()
-    save_world(world, ship_of(world), path=kopie)
+    save_world(world, ship_of(world), path=copy)
 
-    nachher = {
-        datei.name: datei.read_text(encoding="utf-8")
-        for datei in sorted(LEVELS.glob("*.py"))
+    after = {
+        file.name: file.read_text(encoding="utf-8")
+        for file in sorted(LEVELS.glob("*.py"))
     }
-    assert nachher == vorher
+    assert after == before
 
 
-def test_der_rumpf_der_klasse_bleibt_erhalten(level_copy: Path) -> None:
+def test_class_body_is_kept(level_copy: Path) -> None:
     """Alles ausserhalb von `prepare` bleibt stehen (Anforderung A4)."""
     world = Level1aPowerUpField()
 
@@ -118,7 +118,7 @@ def test_der_rumpf_der_klasse_bleibt_erhalten(level_copy: Path) -> None:
         assert marker in after, marker
 
 
-def test_das_raumschiff_wird_als_start_geschrieben(level_copy: Path) -> None:
+def test_spaceship_is_written_as_start(level_copy: Path) -> None:
     """Anforderung A5 -- sonst stuende das Schiff doppelt in der Welt."""
     world = Level1aPowerUpField()
     ship = ship_of(world)
@@ -132,7 +132,7 @@ def test_das_raumschiff_wird_als_start_geschrieben(level_copy: Path) -> None:
     assert "self.add_object(NormalSpaceship(), 6, 1)" not in text
 
 
-def test_der_kommentar_ueber_start_bleibt_stehen(level_copy: Path) -> None:
+def test_comment_above_start_is_kept(level_copy: Path) -> None:
     world = Level1aPowerUpField()
     ship = ship_of(world)
     ship.set_location(1, 1)
@@ -143,7 +143,7 @@ def test_der_kommentar_ueber_start_bleibt_stehen(level_copy: Path) -> None:
     assert "#: Start auf der linken oberen Ecke des Feldes." in text
 
 
-def test_zufallswerte_bleiben_erhalten(level_copy: Path) -> None:
+def test_random_values_are_kept(level_copy: Path) -> None:
     """`RandomPowerUp(0.5)` darf nicht zu `RandomPowerUp()` werden.
 
     Die Wahrscheinlichkeit 1.0 sorgt dafuer, dass das PowerUp bestehen bleibt
@@ -159,7 +159,7 @@ def test_zufallswerte_bleiben_erhalten(level_copy: Path) -> None:
     )
 
 
-def test_eine_schleife_im_aufbau_wird_gemeldet(level_copy: Path) -> None:
+def test_loop_in_setup_is_reported(level_copy: Path) -> None:
     """Die Welten des Kurses bauen sich mit Schleifen auf."""
     world = Level1aPowerUpField()
 
@@ -171,7 +171,7 @@ def test_eine_schleife_im_aufbau_wird_gemeldet(level_copy: Path) -> None:
     )
 
 
-def test_hinweistexte_werden_uebergangen(level_copy: Path) -> None:
+def test_hint_texts_are_skipped(level_copy: Path) -> None:
     """Ein Hinweisfenster ist kein Teil des Weltaufbaus."""
     world = Level1aPowerUpField()
     world.alert("Achtung")
@@ -201,7 +201,7 @@ def load_copy(level_copy: Path) -> object:
     return module
 
 
-def test_die_gesicherte_datei_baut_dieselbe_welt_auf(level_copy: Path) -> None:
+def test_saved_file_builds_same_world(level_copy: Path) -> None:
     """Die Gegenprobe: Der erzeugte Aufbau muss dasselbe ergeben.
 
     Gewaehlt ist eine Welt ohne Zufall -- nur dann ist ein Vergleich Objekt
@@ -220,14 +220,14 @@ def test_die_gesicherte_datei_baut_dieselbe_welt_auf(level_copy: Path) -> None:
     rebuilt: World = module.Level1aPowerUpField()  # type: ignore[attr-defined]
     # Das Raumschiff setzt die Welt selbst ueber `START` ein; verglichen wird
     # der Aufbau aus `prepare`, also alles ausser dem Schiff (Anforderung A5).
-    alle: list[Actor] = rebuilt.objects()
-    present = [a for a in alle if not isinstance(a, Spaceship)]
+    all_objects: list[Actor] = rebuilt.objects()
+    present = [a for a in all_objects if not isinstance(a, Spaceship)]
     after = sorted((type(a).__name__, a.x, a.y) for a in present)
 
     assert after == before
 
 
-def test_zufall_bleibt_zufall() -> None:
+def test_random_stays_random() -> None:
     """Gesichert wird der Zufall selbst, nicht sein Ergebnis.
 
     Die Asteroidenwand hat eine zufaellige Luecke. Wuerde das Sichern das
@@ -243,7 +243,7 @@ def test_zufall_bleibt_zufall() -> None:
     assert RandomPowerUp(0.9).construction_code() == "RandomPowerUp(0.9)"
 
 
-def test_die_kursdatei_selbst_bleibt_unveraendert(level_copy: Path) -> None:
+def test_course_file_itself_stays_unchanged(level_copy: Path) -> None:
     """Sicherheitsnetz: Kein Test darf die echte Datei anfassen."""
     world = Level1aPowerUpField()
     original = LEVEL_SOURCE.read_text(encoding="utf-8")
@@ -254,7 +254,7 @@ def test_die_kursdatei_selbst_bleibt_unveraendert(level_copy: Path) -> None:
     assert not LEVEL_SOURCE.with_suffix(".py.bak").exists()
 
 
-def test_asteroiden_und_powerups_stehen_gemeinsam_im_aufbau(level_copy: Path) -> None:
+def test_asteroids_and_power_ups_share_the_setup(level_copy: Path) -> None:
     world = Level1aPowerUpField()
     world.add_object(Asteroid(), 7, 7)
     world.add_object(PowerUp(), 0, 0)

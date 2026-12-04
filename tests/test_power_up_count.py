@@ -18,102 +18,102 @@ class ProbeShip(Spaceship):
         pass
 
 
-def _stapel(world: SpaceWorld, anzahl: int, x: int = 1, y: int = 1) -> list[PowerUp]:
-    power_ups = [PowerUp() for _ in range(anzahl)]
+def _stack(world: SpaceWorld, count: int, x: int = 1, y: int = 1) -> list[PowerUp]:
+    power_ups = [PowerUp() for _ in range(count)]
     for power_up in power_ups:
         world.add_object(power_up, x, y)
     return power_ups
 
 
-def _mit_anzahl(power_up: PowerUp) -> bool:
+def _with_count(power_up: PowerUp) -> bool:
     """Ein Bild mit Anzahl ist so gross wie das Feld; das Grundbild kleiner."""
     return power_up.image.width == power_up.world.cell_size
 
 
-def test_ein_einzelnes_powerup_bleibt_wie_es_ist() -> None:
+def test_single_power_up_stays_as_is() -> None:
     world = SpaceWorld(4, 4)
-    (power_up,) = _stapel(world, 1)
+    (power_up,) = _stack(world, 1)
 
     assert power_up.image is power_up._image
-    assert not _mit_anzahl(power_up)
+    assert not _with_count(power_up)
 
 
-def test_ab_zwei_powerups_steht_die_anzahl_da() -> None:
+def test_count_shown_from_two_power_ups() -> None:
     world = SpaceWorld(4, 4)
-    power_ups = _stapel(world, 2)
+    power_ups = _stack(world, 2)
 
-    assert all(_mit_anzahl(p) for p in power_ups)
+    assert all(_with_count(p) for p in power_ups)
 
 
-def test_ausserhalb_einer_welt_kein_schild() -> None:
+def test_no_badge_outside_a_world() -> None:
     """Etwa in der Klassenleiste des Editors."""
     power_up = PowerUp()
 
     assert power_up.image is power_up._image
 
 
-def test_einsammeln_aktualisiert_die_anzahl_sofort() -> None:
+def test_collecting_updates_count_at_once() -> None:
     world = SpaceWorld(4, 4)
     ship = ProbeShip()
     world.add_object(ship, 1, 1)
-    erstes, zweites = _stapel(world, 2)
-    assert _mit_anzahl(erstes)
+    first, second = _stack(world, 2)
+    assert _with_count(first)
 
     ship.collect_power_up()
 
-    uebrig = world.objects_at(1, 1, PowerUp)
-    assert len(uebrig) == 1
-    assert not _mit_anzahl(uebrig[0])
+    remaining = world.objects_at(1, 1, PowerUp)
+    assert len(remaining) == 1
+    assert not _with_count(remaining[0])
 
 
-def test_ablegen_aktualisiert_die_anzahl_sofort() -> None:
+def test_dropping_updates_count_at_once() -> None:
     world = SpaceWorld(4, 4)
     ship = ProbeShip(power_ups=5)
     world.add_object(ship, 1, 1)
 
     ship.drop_power_up()
-    (einzeln,) = world.objects_at(1, 1, PowerUp)
-    assert not _mit_anzahl(einzeln)
+    (single,) = world.objects_at(1, 1, PowerUp)
+    assert not _with_count(single)
 
     ship.drop_power_up()
-    assert all(_mit_anzahl(p) for p in world.objects_at(1, 1, PowerUp))
+    assert all(_with_count(p) for p in world.objects_at(1, 1, PowerUp))
 
 
-def test_verschieben_aendert_beide_felder() -> None:
+def test_moving_changes_both_cells() -> None:
     """Im Editor kann man ein PowerUp auf ein anderes Feld ziehen."""
     world = SpaceWorld(4, 4)
-    erstes, zweites = _stapel(world, 2)
+    first, second = _stack(world, 2)
 
-    zweites.set_location(2, 2)
+    second.set_location(2, 2)
 
-    assert not _mit_anzahl(erstes)
-    assert not _mit_anzahl(zweites)
+    assert not _with_count(first)
+    assert not _with_count(second)
 
 
-def test_das_bild_wird_nicht_jedes_mal_neu_gezeichnet() -> None:
+def test_image_is_not_redrawn_every_time() -> None:
     """Gezeichnet wird viele Male in der Sekunde."""
     world = SpaceWorld(4, 4)
-    power_up, _ = _stapel(world, 2)
+    power_up, _ = _stack(world, 2)
 
     assert power_up.image is power_up.image
 
 
-def test_die_zahl_aendert_das_bild() -> None:
+def test_number_changes_image() -> None:
     world = SpaceWorld(4, 4)
-    power_up, *_ = _stapel(world, 2)
-    bei_zwei = power_up.image
+    power_up, *_ = _stack(world, 2)
+    with_two = power_up.image
 
     world.add_object(PowerUp(), 1, 1)
 
-    assert power_up.image is not bei_zwei
+    assert power_up.image is not with_two
 
 
-def test_entfernen_von_aussen_wird_gemeldet() -> None:
+def test_removal_from_outside_is_reported() -> None:
     """Was ohne Raumschiff verschwindet (Editor), meldet `power_ups_changed`."""
     world = SpaceWorld(4, 4)
-    erstes, zweites = _stapel(world, 2)
+    first, second = _stack(world, 2)
 
-    world.remove_object(zweites)
+    world.remove_object(second)
     power_ups_changed()
 
-    assert not _mit_anzahl(erstes)
+    assert not _with_count(first)

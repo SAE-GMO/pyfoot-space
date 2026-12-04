@@ -23,65 +23,65 @@ CELL = SpaceWorld.CELL_SIZE
 def _pixel(world: StartWorld, x: int, y: int, dx: int, dy: int) -> tuple[int, int, int]:
     """Liest einen Bildpunkt des Hintergrunds, relativ zur Ecke eines Feldes."""
     surface: pygame.Surface = world._background._surface  # type: ignore[union-attr]
-    farbe = surface.get_at((x * CELL + dx, y * CELL + dy))
-    return (farbe.r, farbe.g, farbe.b)
+    color = surface.get_at((x * CELL + dx, y * CELL + dy))
+    return (color.r, color.g, color.b)
 
 
-def _nah_an_markierung(farbe: tuple[int, int, int]) -> bool:
+def _close_to_marker(color: tuple[int, int, int]) -> bool:
     """Ein Bildpunkt des Rahmens: deutlich blau-hell, nicht Sternenhimmel."""
-    r, g, b = farbe
+    r, g, b = color
     return b > 150 and g > 120 and b > r + 60
 
 
-@pytest.mark.parametrize("welt", [Level0, Level1PowerUpRow, Level2AsteroidWall])
-def test_der_rahmen_liegt_auf_dem_startfeld(welt: Callable[[], StartWorld]) -> None:
+@pytest.mark.parametrize("world_class", [Level0, Level1PowerUpRow, Level2AsteroidWall])
+def test_frame_is_on_start_cell(world_class: Callable[[], StartWorld]) -> None:
     """Links in der Mitte des Startfelds verlaeuft der Rahmen."""
-    world = welt()
+    world = world_class()
     x, y = world.START
 
-    assert _nah_an_markierung(_pixel(world, x, y, 4, CELL // 2))
+    assert _close_to_marker(_pixel(world, x, y, 4, CELL // 2))
 
 
-def test_andere_felder_bleiben_unmarkiert() -> None:
+def test_other_cells_stay_unmarked() -> None:
     """Nur das Startfeld traegt den Rahmen."""
     world = Level2AsteroidWall()
     x, y = Level2AsteroidWall.START
 
-    for anderes in [(x + 1, y), (x, y + 1), (7, 7)]:
-        assert not _nah_an_markierung(_pixel(world, *anderes, 4, CELL // 2)), anderes
+    for other in [(x + 1, y), (x, y + 1), (7, 7)]:
+        assert not _close_to_marker(_pixel(world, *other, 4, CELL // 2)), other
 
 
-def test_der_pfeil_zeigt_nach_rechts() -> None:
+def test_arrow_points_right() -> None:
     """Die Spitze sitzt rechts in der Mitte: Neue Raumschiffe schauen nach rechts."""
     world = Level1PowerUpRow()
     x, y = Level1PowerUpRow.START
 
-    spitze = _pixel(world, x, y, CELL - 9, CELL // 2)
-    gegenueber = _pixel(world, x, y, 9, CELL // 2)
-    assert _nah_an_markierung(spitze)
-    assert not _nah_an_markierung(gegenueber)
+    tip = _pixel(world, x, y, CELL - 9, CELL // 2)
+    opposite = _pixel(world, x, y, 9, CELL // 2)
+    assert _close_to_marker(tip)
+    assert not _close_to_marker(opposite)
 
 
-def test_die_markierung_ist_kein_objekt_der_welt() -> None:
+def test_marker_is_not_a_world_object() -> None:
     """Sie zaehlt bei `objects()` nicht mit und laesst sich nicht verschieben."""
     world = Level1PowerUpRow()
 
     assert len(world.objects()) == 20
 
 
-def test_ein_start_ausserhalb_der_welt_bleibt_unmarkiert() -> None:
+def test_start_outside_world_stays_unmarked() -> None:
     """Eine fehlerhafte Angabe darf die Welt nicht zum Absturz bringen."""
-    bild = start_background(3, 3, CELL, (5, 5))
+    image = start_background(3, 3, CELL, (5, 5))
 
-    assert bild.width == 3 * CELL and bild.height == 3 * CELL
+    assert image.width == 3 * CELL and image.height == 3 * CELL
 
 
-def test_das_markierungsbild_passt_zur_feldgroesse() -> None:
+def test_marker_image_matches_cell_size() -> None:
     """Sonst wuerde es bei jeder Welt neu skaliert -- und unscharf."""
     assert CELL_SIZE == SpaceWorld.CELL_SIZE
 
 
-def test_die_farbe_hebt_sich_vom_himmel_ab() -> None:
+def test_color_stands_out_from_sky() -> None:
     """Hell und kuehl: weder tuerkis wie das PowerUp noch grau wie der Asteroid."""
     r, g, b, _ = START_COLOR
     assert b > r + 100 and b > 200

@@ -11,7 +11,7 @@ import check_code  # noqa: E402
 
 PROJECT = Path(__file__).resolve().parent.parent
 
-FEHLERHAFT = """from levels import Level0
+FAULTY = """from levels import Level0
 from space import Spaceship
 
 
@@ -20,7 +20,7 @@ class MyShip(Spaceship):
         self.move("drei")
 """
 
-FEHLERFREI = """from space import Spaceship
+ERROR_FREE = """from space import Spaceship
 
 
 class MyShip(Spaceship):
@@ -29,11 +29,11 @@ class MyShip(Spaceship):
 """
 
 
-def test_konfiguration_existiert() -> None:
+def test_configuration_exists() -> None:
     assert check_code.CONFIG.is_file()
 
 
-def test_konfiguration_prueft_rumpfe_ohne_annotation() -> None:
+def test_configuration_checks_unannotated_bodies() -> None:
     """Ohne diese Einstellung findet die Pruefung bei Schuelercode nichts."""
     text = check_code.CONFIG.read_text(encoding="utf-8")
     assert "check_untyped_defs = True" in text
@@ -42,44 +42,44 @@ def test_konfiguration_prueft_rumpfe_ohne_annotation() -> None:
     assert "strict = True" not in text
 
 
-def test_fehler_werden_gefunden(tmp_path: Path, monkeypatch: object) -> None:
-    datei = tmp_path / "aufgabe.py"
-    datei.write_text(FEHLERHAFT, encoding="utf-8")
+def test_errors_are_found(tmp_path: Path, monkeypatch: object) -> None:
+    file = tmp_path / "aufgabe.py"
+    file.write_text(FAULTY, encoding="utf-8")
 
-    code, ausgabe = check_code.run_mypy([datei])
+    code, output = check_code.run_mypy([file])
 
     assert code != 0
-    assert "incompatible type" in ausgabe.lower()
+    assert "incompatible type" in output.lower()
 
 
-def test_fehlerfreie_datei_meldet_nichts(tmp_path: Path) -> None:
-    datei = tmp_path / "sauber.py"
-    datei.write_text(FEHLERFREI, encoding="utf-8")
+def test_error_free_file_reports_nothing(tmp_path: Path) -> None:
+    file = tmp_path / "sauber.py"
+    file.write_text(ERROR_FREE, encoding="utf-8")
 
-    code, ausgabe = check_code.run_mypy([datei])
+    code, output = check_code.run_mypy([file])
 
     assert code == 0
-    assert "no issues found" in ausgabe.lower()
+    assert "no issues found" in output.lower()
 
 
-def test_projektordner_werden_ausgelassen() -> None:
+def test_project_folders_are_skipped() -> None:
     """Nur Dateien unmittelbar im Projektordner gelten als Loesungen."""
-    gefunden = check_code.solution_files(PROJECT)
-    namen = {pfad.name for pfad in gefunden}
+    found = check_code.solution_files(PROJECT)
+    names = {path.name for path in found}
 
-    assert "main_space.py" in namen
+    assert "main_space.py" in names
     # Nichts aus den Ordnern des Projekts selbst
-    assert all(pfad.parent == PROJECT for pfad in gefunden)
-    assert "spaceship.py" not in namen
+    assert all(path.parent == PROJECT for path in found)
+    assert "spaceship.py" not in names
 
 
-def test_rueckgabewert_ist_immer_null(tmp_path: Path, capsys: object) -> None:
+def test_return_code_is_always_zero(tmp_path: Path, capsys: object) -> None:
     """Die Pruefung ist ein Hinweis, kein Verbot -- sie blockiert nie."""
-    datei = tmp_path / "kaputt.py"
-    datei.write_text(FEHLERHAFT, encoding="utf-8")
+    file = tmp_path / "kaputt.py"
+    file.write_text(FAULTY, encoding="utf-8")
 
-    assert check_code.main([str(datei)]) == 0
+    assert check_code.main([str(file)]) == 0
 
 
-def test_fehlende_datei_bricht_nicht_ab() -> None:
+def test_missing_file_does_not_abort() -> None:
     assert check_code.main(["gibt_es_nicht_98765.py"]) == 0

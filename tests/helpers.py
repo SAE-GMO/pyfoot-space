@@ -23,15 +23,15 @@ def world_with(world_class: type[_W], ship_class: type, **kwargs: Any) -> _W:
     Aufgabe der Schueler:innen. Dieser Helfer tut fuer den Test genau das, was
     sie in der Oberflaeche tun: ein Objekt erzeugen und auf `START` ziehen.
     """
-    welt = world_class(**kwargs)
+    world = world_class(**kwargs)
     # `Level0` bringt ein Raumschiff mit; die Schueler:innen nehmen es heraus.
     # Bliebe es stehen, liefe sein `init()` mit -- und ein Test pruefte die
     # Arbeit zweier Schiffe (Befund vom 26.09.2026, siehe
     # `test_das_zielbild_zeigt_die_loesung` in pyfoot-course).
     from space import Spaceship
 
-    for schiff in welt.objects(Spaceship):
-        welt.remove_object(schiff)
+    for ship in world.objects(Spaceship):
+        world.remove_object(ship)
     start: tuple[int, int] = getattr(world_class, "START", (0, 0))
-    welt.add_object(ship_class(), *start)
-    return welt
+    world.add_object(ship_class(), *start)
+    return world
